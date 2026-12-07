@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16   # same image as docker-compose.yml
+        env:
+          POSTGRES_USER: figura
+          POSTGRES_PASSWORD: figura
+          POSTGRES_DB: figura
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U figura -d figura"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://figura:figura@localhost:5432/figura
+      DEBUG: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"   # same as backend/Dockerfile
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check .
+      - name: Throwaway JWT keys for this run
+        run: python scripts/gen_jwt_keys.py | grep '^JWT_' >> "$GITHUB_ENV"
+      - name: Migrate
+        run: alembic upgrade head
+      - name: Test
+        # A skipped test here can only mean the database was not reachable:
+        # fail instead of reporting green with tests that never ran.
+        run: |
+          pytest -q -rs | tee pytest.log
+          if grep -qE '[0-9]+ skipped' pytest.log; then
+            echo "::error::Tests were skipped in CI (see the SKIPPED lines above)."
+            exit 1
+          fi
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

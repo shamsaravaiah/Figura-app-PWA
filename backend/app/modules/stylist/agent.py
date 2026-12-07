@@ -591,7 +591,6 @@ async def _live_stream(
     user_text: str,
     history: list[dict[str, Any]],
 ) -> AsyncIterator[dict[str, str]]:
-    settings = get_settings()
     context = await _build_context(session, user_id)
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": SYSTEM_PROMPT + "\n\n" + context},

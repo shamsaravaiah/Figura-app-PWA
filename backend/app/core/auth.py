@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 import jwt
-from fastapi import Cookie, Depends, Header, Request
+from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
