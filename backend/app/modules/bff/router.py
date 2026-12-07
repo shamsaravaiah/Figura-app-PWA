@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser
 from app.core.db import get_db
-from app.core.errors import AppError, NotFound, Unauthorized
+from app.core.errors import AppError, NotFound
 from app.core.ids import new_id
 from app.modules.bff import state as bff_state
 from app.core.config import get_settings

@@ -10,7 +10,7 @@ from uuid import UUID
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.queue import QUEUES, get_queue
-from app.core.redis_client import close_redis, get_redis
+from app.core.redis_client import get_redis
 from app.core.types import JobKind
 
 logger = logging.getLogger("figura.worker")

@@ -75,6 +75,11 @@ testpaths = ["tests"]
 line-length = 100
 target-version = "py312"
 
+[tool.ruff.lint]
+# Written out because ruff's default rule set grows between releases
+# (0.8: 11 findings on this code, 0.17: 294); CI must not break on a ruff upgrade.
+select = ["E4", "E7", "E9", "F"]
+
 [tool.importlinter]
 root_packages = ["app"]
 
