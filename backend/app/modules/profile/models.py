@@ -64,6 +64,7 @@ class StylePreference(Base, TimestampMixin):
 class TasteVector(Base):
     __tablename__ = "taste_vectors"
     __table_args__ = {"schema": "profile"}
+    __mapper_args__ = {"eager_defaults": True}  # see TimestampMixin in app/core/db.py
 
     user_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
     vector: Mapped[list[float] | None] = mapped_column(Vector(1536), nullable=True)
