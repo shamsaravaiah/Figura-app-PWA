@@ -1,7 +1,7 @@
 """Issue #1 through the routes the PWA calls: sign in, session, sign out, sign in again.
 
-Needs a migrated Postgres at DATABASE_URL (the app's own engine uses it); skipped
-otherwise. Writes real rows, so point it at a throwaway database.
+Needs a migrated Postgres at DATABASE_URL (the app's own engine uses it), on
+localhost: it commits real rows, so it refuses any other host. Skipped otherwise.
 """
 from __future__ import annotations
 
@@ -10,17 +10,32 @@ import uuid
 
 import httpx
 import pytest
+from sqlalchemy.engine import make_url
 
 from app.modules.identity import service
 
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
+
+
+def _local_postgres() -> bool:
+    if not DATABASE_URL.startswith("postgresql"):
+        return False
+    return make_url(DATABASE_URL).host in {"localhost", "127.0.0.1"}
+
+
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("DATABASE_URL", "").startswith("postgresql"),
-    reason="needs a migrated Postgres at DATABASE_URL",
-)
+    not _local_postgres(), reason="needs a migrated Postgres on localhost at DATABASE_URL")
 
 
 @pytest.fixture
 async def client(monkeypatch):
+    from app.core.db import engine
+    try:
+        async with engine.connect():
+            pass
+    except OSError:
+        pytest.skip(f"no Postgres reachable at {DATABASE_URL}")
+
     sub, email = f"g-{uuid.uuid4()}", f"http-{uuid.uuid4()}@example.com"
 
     async def fake_verify(id_token, settings=None):
@@ -28,7 +43,6 @@ async def client(monkeypatch):
     monkeypatch.setattr(service, "verify_google_id_token", fake_verify)
 
     from app.main import app
-    from app.core.db import engine
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
                                  base_url="https://myfigura.test") as c:
         yield c

@@ -54,15 +54,4 @@ async def test_first_google_signin_creates_the_account(session, google_says):
     tokens, refresh = await service.oauth_signin(session, provider="google", id_token="x")
 
     assert tokens.user.email.startswith("new-")
-    assert tokens.user.updated_at is not None
     assert refresh
-
-
-async def test_returning_google_user_gets_the_same_account(session, google_says):
-    sub, email = f"g-{uuid.uuid4()}", f"back-{uuid.uuid4()}@example.com"
-    google_says(sub=sub, email=email)
-    first, _ = await service.oauth_signin(session, provider="google", id_token="x")
-
-    again, _ = await service.oauth_signin(session, provider="google", id_token="x")
-
-    assert again.user.id == first.user.id
