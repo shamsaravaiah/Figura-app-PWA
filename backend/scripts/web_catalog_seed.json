@@ -1,0 +1,1873 @@
+{
+  "catalog": [
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": "Professional dry clean only.",
+      "sizeGuideUrl": "https://www.jaysonstore.com/size-guide",
+      "imported": false,
+      "currencyNote": null,
+      "id": "jay-parka",
+      "name": "Down-Filled Parka",
+      "brand": "JaySonStore",
+      "store": "JaySonStore",
+      "category": "Coats",
+      "role": "outerwear",
+      "price": {
+        "amount": 11995,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/parka-black.webp",
+        "/assets/tryon/vto3.webp"
+      ],
+      "colors": [
+        {
+          "name": "Black",
+          "swatch": "#1c1c1f",
+          "family": "Black",
+          "images": [
+            "/assets/products/parka-black.webp",
+            "/assets/tryon/vto3.webp"
+          ]
+        },
+        {
+          "name": "Navy",
+          "swatch": "#26334a",
+          "family": "Navy",
+          "images": null
+        },
+        {
+          "name": "Olive",
+          "swatch": "#5a6147",
+          "family": "Green",
+          "images": null
+        }
+      ],
+      "description": "Hip-length parka filled with responsibly sourced down, with a fur-free hood, two-way zip and storm flap.",
+      "materials": "Shell: 100% polyester. Filling: 90% down, 10% feathers.",
+      "materialTags": [
+        "Down",
+        "Polyester"
+      ],
+      "storeDomain": "jaysonstore.com",
+      "url": "https://www.jaysonstore.com/search?q=JaySonStore%20Down-Filled%20Parka",
+      "addedAt": 1794243600000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": "Machine wash 30°C, tumble dry low with dryer balls.",
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c25",
+      "name": "Hooded Down Parka",
+      "brand": "Northline",
+      "store": "Zalando",
+      "category": "Coats",
+      "role": "outerwear",
+      "price": {
+        "amount": 3290,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p25.webp"
+      ],
+      "colors": [
+        {
+          "name": "Navy",
+          "swatch": "#26334a",
+          "family": "Navy",
+          "images": [
+            "/assets/products/p25.webp"
+          ]
+        },
+        {
+          "name": "Black",
+          "swatch": "#1c1c1f",
+          "family": "Black",
+          "images": null
+        }
+      ],
+      "description": "Warm down-filled parka with a detachable hood, two-way zip and storm flap.",
+      "materials": "Shell: 100% recycled polyester. Filling: 80% down, 20% feathers.",
+      "materialTags": [
+        "Down",
+        "Polyester"
+      ],
+      "storeDomain": "zalando.se",
+      "url": "https://www.zalando.se/catalog/?q=Northline%20Hooded%20Down%20Parka",
+      "addedAt": 1794218400000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c05",
+      "name": "Padded Funnel Jacket",
+      "brand": "Arc Studio",
+      "store": "COS",
+      "category": "Jackets",
+      "role": "outerwear",
+      "price": {
+        "amount": 1590,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p05.webp"
+      ],
+      "colors": [
+        {
+          "name": "Black",
+          "swatch": "#1c1c1f",
+          "family": "Black",
+          "images": [
+            "/assets/products/p05.webp"
+          ]
+        }
+      ],
+      "description": "Lightweight padded jacket with a high funnel neck and hidden zip pockets.",
+      "materials": "100% nylon. Padding: 100% polyester.",
+      "materialTags": [
+        "Nylon"
+      ],
+      "storeDomain": "cos.com",
+      "url": "https://www.cos.com/search?q=Arc%20Studio%20Padded%20Funnel%20Jacket",
+      "addedAt": 1794193200000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": "Machine wash 30°C. Do not tumble dry.",
+      "sizeGuideUrl": "https://www.boozt.com/size-guide",
+      "imported": false,
+      "currencyNote": null,
+      "id": "c18",
+      "name": "Technical Hooded Parka",
+      "brand": "Högland",
+      "store": "Boozt",
+      "category": "Coats",
+      "role": "outerwear",
+      "price": {
+        "amount": 3890,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p18.webp"
+      ],
+      "colors": [
+        {
+          "name": "Cream",
+          "swatch": "#efe9dc",
+          "family": "White",
+          "images": [
+            "/assets/products/p18.webp"
+          ]
+        }
+      ],
+      "description": "Waterproof parka with taped seams, an adjustable hood and a sleeve utility pocket.",
+      "materials": "100% nylon with PU membrane.",
+      "materialTags": [
+        "Nylon"
+      ],
+      "storeDomain": "boozt.com",
+      "url": "https://www.boozt.com/search?q=H%C3%B6gland%20Technical%20Hooded%20Parka",
+      "addedAt": 1794168000000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": "Dry clean only.",
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c03",
+      "name": "Wool Peacoat",
+      "brand": "Maison Grå",
+      "store": "Arket",
+      "category": "Coats",
+      "role": "outerwear",
+      "price": {
+        "amount": 2450,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p03.webp"
+      ],
+      "colors": [
+        {
+          "name": "Black",
+          "swatch": "#1c1c1f",
+          "family": "Black",
+          "images": [
+            "/assets/products/p03.webp"
+          ]
+        },
+        {
+          "name": "Camel",
+          "swatch": "#9b7d52",
+          "family": "Beige",
+          "images": null
+        }
+      ],
+      "description": "Double-breasted peacoat in a dense wool blend with wide lapels and anchor buttons.",
+      "materials": "70% wool, 30% polyamide.",
+      "materialTags": [
+        "Wool"
+      ],
+      "storeDomain": "arket.com",
+      "url": "https://www.arket.com/search?q=Maison%20Gr%C3%A5%20Wool%20Peacoat",
+      "addedAt": 1794142800000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c14",
+      "name": "Quilted Hybrid Jacket",
+      "brand": "Oslo Works",
+      "store": "Zalando",
+      "category": "Jackets",
+      "role": "outerwear",
+      "price": {
+        "amount": 2390,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p14.webp"
+      ],
+      "colors": [
+        {
+          "name": "Light grey",
+          "swatch": "#c9ccd2",
+          "family": "Grey",
+          "images": [
+            "/assets/products/p14.webp"
+          ]
+        }
+      ],
+      "description": "Quilted front panels with stretch-knit sleeves and hood for layering on cold days.",
+      "materials": "Body: 100% nylon. Sleeves: 92% polyester, 8% elastane.",
+      "materialTags": [
+        "Nylon",
+        "Polyester"
+      ],
+      "storeDomain": "zalando.se",
+      "url": "https://www.zalando.se/catalog/?q=Oslo%20Works%20Quilted%20Hybrid%20Jacket",
+      "addedAt": 1794117600000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": "Dry clean only.",
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c17",
+      "name": "Belted Trench Coat",
+      "brand": "Terra",
+      "store": "Mr Porter",
+      "category": "Coats",
+      "role": "outerwear",
+      "price": {
+        "amount": 189,
+        "currency": "GBP"
+      },
+      "images": [
+        "/assets/products/p17.webp"
+      ],
+      "colors": [
+        {
+          "name": "Olive",
+          "swatch": "#5a6147",
+          "family": "Green",
+          "images": [
+            "/assets/products/p17.webp"
+          ]
+        },
+        {
+          "name": "Beige",
+          "swatch": "#cdb894",
+          "family": "Beige",
+          "images": null
+        }
+      ],
+      "description": "Classic double-breasted trench with a removable belt and storm flaps.",
+      "materials": "100% organic cotton gabardine.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "mrporter.com",
+      "url": "https://www.mrporter.com/search?q=Terra%20Belted%20Trench%20Coat",
+      "addedAt": 1794092400000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c01",
+      "name": "Classic Trench",
+      "brand": "Blank Co",
+      "store": "Nelly",
+      "category": "Coats",
+      "role": "outerwear",
+      "price": {
+        "amount": 4590,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p01.webp"
+      ],
+      "colors": [
+        {
+          "name": "Cream",
+          "swatch": "#efe9dc",
+          "family": "White",
+          "images": [
+            "/assets/products/p01.webp"
+          ]
+        }
+      ],
+      "description": "Single-breasted trench in water-repellent cotton with a check lining and belted waist.",
+      "materials": "100% cotton.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "nelly.com",
+      "url": "https://www.nelly.com/search?q=Blank%20Co%20Classic%20Trench",
+      "addedAt": 1794067200000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c10",
+      "name": "Harrington Jacket",
+      "brand": "Klar",
+      "store": "ASOS",
+      "category": "Jackets",
+      "role": "outerwear",
+      "price": {
+        "amount": 1890,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p10.webp"
+      ],
+      "colors": [
+        {
+          "name": "Black",
+          "swatch": "#1c1c1f",
+          "family": "Black",
+          "images": [
+            "/assets/products/p10.webp"
+          ]
+        }
+      ],
+      "description": "Short zip jacket with a stand collar, ribbed cuffs and hem.",
+      "materials": "65% polyester, 35% cotton.",
+      "materialTags": [
+        "Cotton",
+        "Polyester"
+      ],
+      "storeDomain": "asos.com",
+      "url": "https://www.asos.com/search/?q=Klar%20Harrington%20Jacket",
+      "addedAt": 1794042000000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c06",
+      "name": "Zip Bomber",
+      "brand": "Fält",
+      "store": "Myntra",
+      "category": "Jackets",
+      "role": "outerwear",
+      "price": {
+        "amount": 6499,
+        "currency": "INR"
+      },
+      "images": [
+        "/assets/products/p06.webp"
+      ],
+      "colors": [
+        {
+          "name": "Navy",
+          "swatch": "#26334a",
+          "family": "Navy",
+          "images": [
+            "/assets/products/p06.webp"
+          ]
+        }
+      ],
+      "description": "Clean bomber with a two-way zip, ribbed trims and side welt pockets.",
+      "materials": "100% polyester.",
+      "materialTags": [
+        "Polyester"
+      ],
+      "storeDomain": "myntra.com",
+      "url": "https://www.myntra.com/F%C3%A4lt%20Zip%20Bomber",
+      "addedAt": 1794016800000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c02",
+      "name": "Corduroy Trucker",
+      "brand": "Syd Denim",
+      "store": "Arket",
+      "category": "Jackets",
+      "role": "outerwear",
+      "price": {
+        "amount": 1490,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p02.webp"
+      ],
+      "colors": [
+        {
+          "name": "Brown",
+          "swatch": "#5a4334",
+          "family": "Brown",
+          "images": [
+            "/assets/products/p02.webp"
+          ]
+        }
+      ],
+      "description": "Boxy trucker jacket in soft wide-wale corduroy with chest pockets.",
+      "materials": "100% cotton.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "arket.com",
+      "url": "https://www.arket.com/search?q=Syd%20Denim%20Corduroy%20Trucker",
+      "addedAt": 1793991600000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": "Machine wash 30°C inside out.",
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "grid",
+      "name": "Grid Hybrid Jacket",
+      "brand": "Oslo Works",
+      "store": "SSENSE",
+      "category": "Jackets",
+      "role": "outerwear",
+      "price": {
+        "amount": 245,
+        "currency": "USD"
+      },
+      "images": [
+        "/assets/products/p19.webp"
+      ],
+      "colors": [
+        {
+          "name": "Black",
+          "swatch": "#1c1c1f",
+          "family": "Black",
+          "images": [
+            "/assets/products/p19.webp"
+          ]
+        },
+        {
+          "name": "Navy",
+          "swatch": "#26334a",
+          "family": "Navy",
+          "images": [
+            "/assets/products/p20.webp"
+          ]
+        },
+        {
+          "name": "Light grey",
+          "swatch": "#c9ccd2",
+          "family": "Grey",
+          "images": [
+            "/assets/products/p21.webp"
+          ]
+        }
+      ],
+      "description": "Lightweight training jacket with a grid-quilted chest panel and mock neck.",
+      "materials": "100% polyester.",
+      "materialTags": [
+        "Polyester"
+      ],
+      "storeDomain": "ssense.com",
+      "url": "https://www.ssense.com/search?q=Oslo%20Works%20Grid%20Hybrid%20Jacket",
+      "addedAt": 1793966400000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c12",
+      "name": "Storm Shell Jacket",
+      "brand": "Northline",
+      "store": "Boozt",
+      "category": "Jackets",
+      "role": "outerwear",
+      "price": {
+        "amount": 1990,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p12.webp"
+      ],
+      "colors": [
+        {
+          "name": "Khaki",
+          "swatch": "#b8aa8a",
+          "family": "Beige",
+          "images": [
+            "/assets/products/p12.webp"
+          ]
+        }
+      ],
+      "description": "Water-resistant shell with colour-blocked panels and an adjustable hem.",
+      "materials": "100% nylon.",
+      "materialTags": [
+        "Nylon"
+      ],
+      "storeDomain": "boozt.com",
+      "url": "https://www.boozt.com/search?q=Northline%20Storm%20Shell%20Jacket",
+      "addedAt": 1793941200000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c13",
+      "name": "Hooded Windbreaker",
+      "brand": "Northline",
+      "store": "Zalando",
+      "category": "Jackets",
+      "role": "outerwear",
+      "price": {
+        "amount": 1290,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p13.webp"
+      ],
+      "colors": [
+        {
+          "name": "Light grey",
+          "swatch": "#c9ccd2",
+          "family": "Grey",
+          "images": [
+            "/assets/products/p13.webp"
+          ]
+        }
+      ],
+      "description": "Packable windbreaker with a drawcord hood and zip pockets.",
+      "materials": "100% polyester.",
+      "materialTags": [
+        "Polyester"
+      ],
+      "storeDomain": "zalando.se",
+      "url": "https://www.zalando.se/catalog/?q=Northline%20Hooded%20Windbreaker",
+      "addedAt": 1793916000000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c16",
+      "name": "Cotton Harrington",
+      "brand": "Vega",
+      "store": "Mr Porter",
+      "category": "Jackets",
+      "role": "outerwear",
+      "price": {
+        "amount": 210,
+        "currency": "GBP"
+      },
+      "images": [
+        "/assets/products/p16.webp"
+      ],
+      "colors": [
+        {
+          "name": "Beige",
+          "swatch": "#cdb894",
+          "family": "Beige",
+          "images": [
+            "/assets/products/p16.webp"
+          ]
+        }
+      ],
+      "description": "Harrington in washed cotton twill with a check lining.",
+      "materials": "100% cotton.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "mrporter.com",
+      "url": "https://www.mrporter.com/search?q=Vega%20Cotton%20Harrington",
+      "addedAt": 1793890800000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c08",
+      "name": "Tie-Front Chore Jacket",
+      "brand": "Stilla",
+      "store": "COS",
+      "category": "Jackets",
+      "role": "outerwear",
+      "price": {
+        "amount": 1750,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p08.webp"
+      ],
+      "colors": [
+        {
+          "name": "Sage",
+          "swatch": "#8fa39b",
+          "family": "Green",
+          "images": [
+            "/assets/products/p08.webp"
+          ]
+        }
+      ],
+      "description": "Relaxed chore jacket with tie fastenings and patch pockets.",
+      "materials": "55% linen, 45% cotton.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "cos.com",
+      "url": "https://www.cos.com/search?q=Stilla%20Tie-Front%20Chore%20Jacket",
+      "addedAt": 1793865600000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c11",
+      "name": "Zip Track Suit",
+      "brand": "Arc Studio",
+      "store": "Zalando",
+      "category": "Tracksuits",
+      "role": "one_piece",
+      "price": {
+        "amount": 1450,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p11.webp"
+      ],
+      "colors": [
+        {
+          "name": "Navy",
+          "swatch": "#26334a",
+          "family": "Navy",
+          "images": [
+            "/assets/products/p11.webp"
+          ]
+        }
+      ],
+      "description": "Two-piece track suit with a zip jacket and tapered trousers, sold as a set.",
+      "materials": "100% polyester.",
+      "materialTags": [
+        "Polyester"
+      ],
+      "storeDomain": "zalando.se",
+      "url": "https://www.zalando.se/catalog/?q=Arc%20Studio%20Zip%20Track%20Suit",
+      "addedAt": 1793840400000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c26",
+      "name": "Wool Overshirt",
+      "brand": "Stilla",
+      "store": "Arket",
+      "category": "Shirts",
+      "role": "mid_top",
+      "price": {
+        "amount": 1590,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p26.webp"
+      ],
+      "colors": [
+        {
+          "name": "Grey",
+          "swatch": "#8d9096",
+          "family": "Grey",
+          "images": [
+            "/assets/products/p26.webp"
+          ]
+        }
+      ],
+      "description": "Overshirt in brushed wool flannel with two flap pockets.",
+      "materials": "80% wool, 20% polyamide.",
+      "materialTags": [
+        "Wool"
+      ],
+      "storeDomain": "arket.com",
+      "url": "https://www.arket.com/search?q=Stilla%20Wool%20Overshirt",
+      "addedAt": 1793815200000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c30",
+      "name": "Wool Shirt Jacket",
+      "brand": "Maison Grå",
+      "store": "Nelly",
+      "category": "Shirts",
+      "role": "mid_top",
+      "price": {
+        "amount": 1990,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p30.webp"
+      ],
+      "colors": [
+        {
+          "name": "Cream",
+          "swatch": "#efe9dc",
+          "family": "White",
+          "images": [
+            "/assets/products/p30.webp"
+          ]
+        }
+      ],
+      "description": "Soft shirt jacket with a spread collar and chest pockets.",
+      "materials": "60% wool, 40% polyester.",
+      "materialTags": [
+        "Wool",
+        "Polyester"
+      ],
+      "storeDomain": "nelly.com",
+      "url": "https://www.nelly.com/search?q=Maison%20Gr%C3%A5%20Wool%20Shirt%20Jacket",
+      "addedAt": 1793790000000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c09",
+      "name": "Zip Knit Cardigan",
+      "brand": "Hamn",
+      "store": "Boozt",
+      "category": "Knitwear",
+      "role": "mid_top",
+      "price": {
+        "amount": 1290,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p09.webp"
+      ],
+      "colors": [
+        {
+          "name": "Black",
+          "swatch": "#1c1c1f",
+          "family": "Black",
+          "images": [
+            "/assets/products/p09.webp"
+          ]
+        }
+      ],
+      "description": "Fine-knit cardigan with a funnel neck and full zip.",
+      "materials": "100% merino wool.",
+      "materialTags": [
+        "Wool"
+      ],
+      "storeDomain": "boozt.com",
+      "url": "https://www.boozt.com/search?q=Hamn%20Zip%20Knit%20Cardigan",
+      "addedAt": 1793764800000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c15",
+      "name": "Zip Hoodie",
+      "brand": "Terra",
+      "store": "Zalando",
+      "category": "Hoodies",
+      "role": "mid_top",
+      "price": {
+        "amount": 1190,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p15.webp"
+      ],
+      "colors": [
+        {
+          "name": "Beige",
+          "swatch": "#cdb894",
+          "family": "Beige",
+          "images": [
+            "/assets/products/p15.webp"
+          ]
+        }
+      ],
+      "description": "Heavyweight zip hoodie in brushed-back cotton.",
+      "materials": "80% cotton, 20% polyester.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "zalando.se",
+      "url": "https://www.zalando.se/catalog/?q=Terra%20Zip%20Hoodie",
+      "addedAt": 1793739600000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c04",
+      "name": "Fleece Hoodie",
+      "brand": "Mjuk",
+      "store": "ASOS",
+      "category": "Hoodies",
+      "role": "mid_top",
+      "price": {
+        "amount": 890,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p04.webp"
+      ],
+      "colors": [
+        {
+          "name": "Olive",
+          "swatch": "#5a6147",
+          "family": "Green",
+          "images": [
+            "/assets/products/p04.webp"
+          ]
+        }
+      ],
+      "description": "Pullover hoodie in soft fleece with a kangaroo pocket.",
+      "materials": "100% polyester fleece.",
+      "materialTags": [
+        "Fleece",
+        "Polyester"
+      ],
+      "storeDomain": "asos.com",
+      "url": "https://www.asos.com/search/?q=Mjuk%20Fleece%20Hoodie",
+      "addedAt": 1793714400000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c22",
+      "name": "Logo Crewneck",
+      "brand": "Acqua Limone",
+      "store": "Boozt",
+      "category": "Sweatshirts",
+      "role": "mid_top",
+      "price": {
+        "amount": 999,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p22.webp"
+      ],
+      "colors": [
+        {
+          "name": "Black",
+          "swatch": "#1c1c1f",
+          "family": "Black",
+          "images": [
+            "/assets/products/p22.webp"
+          ]
+        }
+      ],
+      "description": "Crewneck sweatshirt with a printed chest logo.",
+      "materials": "100% organic cotton.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "boozt.com",
+      "url": "https://www.boozt.com/search?q=Acqua%20Limone%20Logo%20Crewneck",
+      "addedAt": 1793689200000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": "Dry clean only.",
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c24",
+      "hidden": true,
+      "name": "Merino Crew Sweater",
+      "brand": "Dedicated",
+      "store": "Boozt",
+      "category": "Knitwear",
+      "role": "mid_top",
+      "price": {
+        "amount": 890,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p24.webp"
+      ],
+      "colors": [
+        {
+          "name": "Camel",
+          "swatch": "#9b7d52",
+          "family": "Beige",
+          "images": [
+            "/assets/products/p24.webp"
+          ]
+        },
+        {
+          "name": "Grey",
+          "swatch": "#8d9096",
+          "family": "Grey",
+          "images": null
+        }
+      ],
+      "description": "Fine-gauge crew-neck sweater in soft merino wool with ribbed trims.",
+      "materials": "100% merino wool.",
+      "materialTags": [
+        "Wool"
+      ],
+      "storeDomain": "boozt.com",
+      "url": "https://www.boozt.com/search?q=Dedicated%20Merino%20Crew%20Sweater",
+      "addedAt": 1793664000000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c07",
+      "name": "Knitted Polo",
+      "brand": "Hamn",
+      "store": "COS",
+      "category": "Knitwear",
+      "role": "base_top",
+      "price": {
+        "amount": 990,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p07.webp"
+      ],
+      "colors": [
+        {
+          "name": "Light blue",
+          "swatch": "#a9bcd6",
+          "family": "Blue",
+          "images": [
+            "/assets/products/p07.webp"
+          ]
+        }
+      ],
+      "description": "Long-sleeve polo in a fine cotton knit.",
+      "materials": "100% cotton.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "cos.com",
+      "url": "https://www.cos.com/search?q=Hamn%20Knitted%20Polo",
+      "addedAt": 1793638800000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c23",
+      "name": "Check Flannel Shirt",
+      "brand": "Skugga",
+      "store": "Arket",
+      "category": "Shirts",
+      "role": "base_top",
+      "price": {
+        "amount": 790,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p23.webp"
+      ],
+      "colors": [
+        {
+          "name": "Beige",
+          "swatch": "#cdb894",
+          "family": "Beige",
+          "images": [
+            "/assets/products/p23.webp"
+          ]
+        }
+      ],
+      "description": "Soft flannel shirt in a small check with a button-down collar.",
+      "materials": "100% cotton.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "arket.com",
+      "url": "https://www.arket.com/search?q=Skugga%20Check%20Flannel%20Shirt",
+      "addedAt": 1793613600000
+    },
+    {
+      "sizes": [
+        {
+          "label": "XS",
+          "stock": "unknown"
+        },
+        {
+          "label": "S",
+          "stock": "unknown"
+        },
+        {
+          "label": "M",
+          "stock": "unknown"
+        },
+        {
+          "label": "L",
+          "stock": "unknown"
+        },
+        {
+          "label": "XL",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c28",
+      "name": "Poplin Shirt",
+      "brand": "Skugga",
+      "store": "Myntra",
+      "category": "Shirts",
+      "role": "base_top",
+      "price": {
+        "amount": 2299,
+        "currency": "INR"
+      },
+      "images": [
+        "/assets/products/p28.webp"
+      ],
+      "colors": [
+        {
+          "name": "Light blue",
+          "swatch": "#a9bcd6",
+          "family": "Blue",
+          "images": [
+            "/assets/products/p28.webp"
+          ]
+        }
+      ],
+      "description": "Crisp cotton poplin shirt with a cutaway collar.",
+      "materials": "100% cotton.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "myntra.com",
+      "url": "https://www.myntra.com/Skugga%20Poplin%20Shirt",
+      "addedAt": 1793588400000
+    },
+    {
+      "sizes": [
+        {
+          "label": "28",
+          "stock": "unknown"
+        },
+        {
+          "label": "30",
+          "stock": "unknown"
+        },
+        {
+          "label": "31",
+          "stock": "unknown"
+        },
+        {
+          "label": "32",
+          "stock": "unknown"
+        },
+        {
+          "label": "33",
+          "stock": "unknown"
+        },
+        {
+          "label": "34",
+          "stock": "unknown"
+        },
+        {
+          "label": "36",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c29",
+      "name": "Slim Jeans",
+      "brand": "Syd Denim",
+      "store": "Zalando",
+      "category": "Trousers",
+      "role": "bottom",
+      "price": {
+        "amount": 1090,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p29.webp"
+      ],
+      "colors": [
+        {
+          "name": "Black",
+          "swatch": "#1c1c1f",
+          "family": "Black",
+          "images": [
+            "/assets/products/p29.webp"
+          ]
+        }
+      ],
+      "description": "Five-pocket slim jeans in rigid black denim.",
+      "materials": "99% cotton, 1% elastane.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "zalando.se",
+      "url": "https://www.zalando.se/catalog/?q=Syd%20Denim%20Slim%20Jeans",
+      "addedAt": 1793563200000
+    },
+    {
+      "sizes": [
+        {
+          "label": "28",
+          "stock": "unknown"
+        },
+        {
+          "label": "30",
+          "stock": "unknown"
+        },
+        {
+          "label": "31",
+          "stock": "unknown"
+        },
+        {
+          "label": "32",
+          "stock": "unknown"
+        },
+        {
+          "label": "33",
+          "stock": "unknown"
+        },
+        {
+          "label": "34",
+          "stock": "unknown"
+        },
+        {
+          "label": "36",
+          "stock": "unknown"
+        }
+      ],
+      "care": null,
+      "sizeGuideUrl": null,
+      "imported": false,
+      "currencyNote": null,
+      "id": "c27",
+      "name": "Carpenter Pants",
+      "brand": "Lode",
+      "store": "ASOS",
+      "category": "Trousers",
+      "role": "bottom",
+      "price": {
+        "amount": 990,
+        "currency": "SEK"
+      },
+      "images": [
+        "/assets/products/p27.webp"
+      ],
+      "colors": [
+        {
+          "name": "Tan",
+          "swatch": "#a77c4f",
+          "family": "Beige",
+          "images": [
+            "/assets/products/p27.webp"
+          ]
+        }
+      ],
+      "description": "Relaxed carpenter trousers in heavy cotton canvas with a hammer loop.",
+      "materials": "100% cotton canvas.",
+      "materialTags": [
+        "Cotton"
+      ],
+      "storeDomain": "asos.com",
+      "url": "https://www.asos.com/search/?q=Lode%20Carpenter%20Pants",
+      "addedAt": 1793538000000
+    }
+  ],
+  "facets": {
+    "category": [
+      "Coats",
+      "Hoodies",
+      "Jackets",
+      "Knitwear",
+      "Shirts",
+      "Sweatshirts",
+      "Tracksuits",
+      "Trousers"
+    ],
+    "brand": [
+      "Acqua Limone",
+      "Arc Studio",
+      "Blank Co",
+      "Fält",
+      "Hamn",
+      "Högland",
+      "JaySonStore",
+      "Klar",
+      "Lode",
+      "Maison Grå",
+      "Mjuk",
+      "Northline",
+      "Oslo Works",
+      "Skugga",
+      "Stilla",
+      "Syd Denim",
+      "Terra",
+      "Vega"
+    ],
+    "store": [
+      "Arket",
+      "ASOS",
+      "Boozt",
+      "COS",
+      "JaySonStore",
+      "Mr Porter",
+      "Myntra",
+      "Nelly",
+      "SSENSE",
+      "Zalando"
+    ],
+    "color": [
+      "Black",
+      "White",
+      "Grey",
+      "Beige",
+      "Brown",
+      "Green",
+      "Blue",
+      "Navy"
+    ],
+    "material": [
+      "Cotton",
+      "Wool",
+      "Down",
+      "Nylon",
+      "Polyester",
+      "Fleece"
+    ],
+    "colorSwatch": {
+      "Black": "#111",
+      "White": "#f4f4f2",
+      "Grey": "#8d9096",
+      "Beige": "#cdb894",
+      "Brown": "#5a4334",
+      "Green": "#56604a",
+      "Blue": "#a9bcd6",
+      "Navy": "#1f2a4a"
+    }
+  },
+  "rates": {
+    "SEK": 1,
+    "INR": 0.125,
+    "EUR": 11.5,
+    "USD": 10.5,
+    "GBP": 13.4,
+    "NOK": 0.98,
+    "DKK": 1.54
+  }
+}

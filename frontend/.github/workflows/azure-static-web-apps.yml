@@ -1,0 +1,48 @@
+name: Deploy MyFigura web (Azure Static Web Apps)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [main]
+
+jobs:
+  build_and_deploy:
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - region: sweden
+            token: AZURE_STATIC_WEB_APPS_API_TOKEN_SE
+          - region: india
+            token: AZURE_STATIC_WEB_APPS_API_TOKEN_IN
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          VITE_USE_MOCKS: ${{ vars.VITE_USE_MOCKS || 'true' }}
+          VITE_API_BASE: /api
+          VITE_AUTH_MODE: swa
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets[matrix.token] }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: upload
+          app_location: dist
+          skip_app_build: true
+          output_location: ''
+
+  close_pr:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_SE }}
+          action: close

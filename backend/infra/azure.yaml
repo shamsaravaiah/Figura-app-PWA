@@ -1,0 +1,13 @@
+# azd environment config
+name: figura
+metadata:
+  template: figura-backend@0.1.0
+services:
+  api:
+    project: ..
+    language: python
+    host: containerapp
+  worker:
+    project: ..
+    language: python
+    host: containerapp

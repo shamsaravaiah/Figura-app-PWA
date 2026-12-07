@@ -1,0 +1,55 @@
+/* MyFigura design tokens — from "MyFigura app flow" appendix (12 Nov 2026). */
+:root {
+  /* Colour */
+  --bg: #000000;
+  --image-surface: #f1efeb;
+  --text: #f2f2f4;
+  --text-2: #c9c9cf;          /* secondary text / prices */
+  --text-3: #a3a3ab;          /* muted / metadata */
+  --text-nav-inactive: #6e6e75;
+  --heart-off: #8e8e96;
+  --liked: #e5484d;
+  --success: #34c759;
+  --info: #5b9cf8;
+  --warning: #f0a23a;
+  --outfit-card: #111114;
+  --profile-card: #121214;
+  --sheet: #0d0c0f;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+
+  /* Glass */
+  --glass-dark: linear-gradient(180deg, rgba(255,255,255,.11) 0%, rgba(255,255,255,.045) 55%, rgba(255,255,255,.02) 100%);
+  --glass-dark-shadow: 0 0 0 1px rgba(255,255,255,.13), inset 0 1px 0 rgba(255,255,255,.2), inset 0 -1px 0 rgba(255,255,255,.1);
+  --glass-light: linear-gradient(180deg, #ffffff 0%, #ececef 52%, #d9dade 100%);
+  --glass-light-shadow: 0 0 0 1px rgba(255,255,255,.55), inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0,0,0,.14), 0 4px 12px rgba(0,0,0,.3);
+  --tryon: linear-gradient(180deg, #3d4047 0%, #25272d 52%, #1a1c21 100%);
+  --tryon-dark: linear-gradient(180deg, #2b2d33 0%, #16181d 52%, #0d0f14 100%);
+  --cta: linear-gradient(180deg, #62666f 0%, #4a4d55 52%, #3b3e45 100%);
+  --cta-shadow: 0 0 0 1px rgba(255,255,255,.3), inset 0 1px 0 rgba(255,255,255,.3), 0 6px 18px rgba(0,0,0,.45);
+  --filter-sheet: linear-gradient(180deg, #1b1c20 0%, #111215 100%);
+  --visit-blue: linear-gradient(180deg, #5b9cf8 0%, #3f7fe0 100%);
+
+  /* Type */
+  --font: 'DM Sans', Helvetica, Arial, sans-serif;
+
+  /* Layout */
+  --gutter: 20px;
+  --grid-gap-x: 16px;
+  --grid-gap-y: 28px;
+  --header-h: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-max: 1280px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in: cubic-bezier(.4, 0, .2, 1);
+  --z-header: 20;
+  --z-sheet: 100;
+  --z-toast: 400;
+}
+
+@media (max-width: 359px) {
+  :root { --gutter: 14px; --grid-gap-x: 12px; }
+}

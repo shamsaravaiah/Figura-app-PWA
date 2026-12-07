@@ -1,0 +1,28 @@
+{
+  "name": "figura-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "MyFigura – virtual try-on fashion app (React frontend for Azure Static Web Apps)",
+  "type": "module",
+  "engines": { "node": ">=18.18" },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "lint": "eslint src --ext .js,.jsx"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "^5.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-react": "^7.35.0",
+    "eslint-plugin-react-hooks": "^4.6.2",
+    "vite": "^5.4.21"
+  },
+  "browserslist": ["defaults", "safari >= 14", "ios_saf >= 14", "not dead"]
+}

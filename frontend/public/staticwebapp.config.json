@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json.schemastore.org/staticwebapp.config.json",
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/assets/*", "/*.{png,jpg,jpeg,webp,svg,ico,js,css,woff,woff2,json,webmanifest,txt}", "/api/*", "/.auth/*"]
+  },
+  "routes": [
+    { "route": "/api/me/*", "allowedRoles": ["authenticated"] },
+    { "route": "/.auth/login/github", "statusCode": 404 },
+    { "route": "/.auth/login/twitter", "statusCode": 404 },
+    { "route": "/.auth/login/aad", "statusCode": 404 },
+    { "route": "/assets/*", "headers": { "cache-control": "public, max-age=31536000, immutable" } },
+    { "route": "/index.html", "headers": { "cache-control": "no-cache" } }
+  ],
+  "responseOverrides": {
+    "401": { "rewrite": "/index.html", "statusCode": 200 },
+    "404": { "rewrite": "/index.html", "statusCode": 200 }
+  },
+  "globalHeaders": {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(self), geolocation=(), microphone=()",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self' https://*.blob.core.windows.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://appleid.apple.com https://accounts.google.com"
+  },
+  "mimeTypes": { ".webmanifest": "application/manifest+json", ".webp": "image/webp" },
+  "auth": {
+    "identityProviders": {
+      "customOpenIdConnectProviders": {
+        "apple": {
+          "registration": {
+            "clientIdSettingName": "APPLE_CLIENT_ID",
+            "clientCredential": { "clientSecretSettingName": "APPLE_CLIENT_SECRET" },
+            "openIdConnectConfiguration": { "wellKnownOpenIdConfiguration": "https://appleid.apple.com/.well-known/openid-configuration" }
+          },
+          "login": { "nameClaimType": "email", "scopes": ["openid", "email", "name"], "loginParameterNames": ["response_mode=form_post"] }
+        },
+        "google": {
+          "registration": {
+            "clientIdSettingName": "GOOGLE_CLIENT_ID",
+            "clientCredential": { "clientSecretSettingName": "GOOGLE_CLIENT_SECRET" },
+            "openIdConnectConfiguration": { "wellKnownOpenIdConfiguration": "https://accounts.google.com/.well-known/openid-configuration" }
+          },
+          "login": { "nameClaimType": "name", "scopes": ["openid", "profile", "email"], "loginParameterNames": [] }
+        }
+      }
+    }
+  },
+  "platform": { "apiRuntime": "node:20" }
+}
