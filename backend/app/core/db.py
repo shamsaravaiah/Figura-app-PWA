@@ -21,6 +21,11 @@ class Base(DeclarativeBase):
 
 
 class TimestampMixin:
+    # updated_at is computed by the database on UPDATE. Without eager_defaults it is
+    # left expired after a flush, and reading it (e.g. UserOut.model_validate) then
+    # needs lazy IO, which raises MissingGreenlet under asyncio (issue #1).
+    __mapper_args__ = {"eager_defaults": True}
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
