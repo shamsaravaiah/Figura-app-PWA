@@ -39,7 +39,6 @@ export function recommendSize(product, measurements, preference = 'regular') {
     confidence,
     headline: `${size} — Your perfect fit`,
     detail: fitText,
-    caution: confidence === 'high' ? null : 'Your measurements sit between two sizes, so this is less certain. Check the store’s size guide.',
     basis: { measurement: chart.key, value: v }
   };
 }

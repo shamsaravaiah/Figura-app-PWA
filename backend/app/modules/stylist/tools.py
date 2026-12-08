@@ -258,10 +258,9 @@ async def run_tool(
             return {"items": local_cards}
 
         if name == "recommend_size":
-            from dataclasses import asdict
-
             from app.core.types import GarmentRef, GarmentSource
             from app.modules.sizing import service as sizing_service
+            from app.modules.sizing.fit_logic import outcome_for_stylist
 
             # Only catalog items have sizes to recommend; never a size the API did not give.
             try:
@@ -274,7 +273,7 @@ async def run_tool(
             if product is None:
                 return {"size": None, "reason": "no_chart"}
             outcome = (await sizing_service.recommend_many(session, user_id, [product]))[product.id]
-            return asdict(outcome)
+            return outcome_for_stylist(outcome)
 
         if name == "save_outfit":
             from app.modules.outfits import service as outfits_service
