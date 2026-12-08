@@ -1,3 +1,11 @@
+"""Client for the Figura sizing API, v9 contract.
+
+Contract: Figura-Labs/tailor-swift ``docs/api-integration.md``. Auth is the
+``x-api-key`` header; charts are sent inline with each ``/recommend`` call.
+Every failure surfaces as :class:`SizeApiError` with one ``code``, so callers
+decide what the shopper sees without knowing HTTP.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -13,6 +21,32 @@ logger = logging.getLogger(__name__)
 
 CIRCUIT_KEY = "figura:sizeapi:circuit"
 BUCKET_PREFIX = "figura:sizeapi:bucket"
+
+# The frontend gives up on photo validation at 45 s (frontend/src/api/index.js:99).
+MEASURE_TIMEOUT_S = 30.0
+RECOMMEND_TIMEOUT_S = 10.0
+
+# API error codes the callers act on; any other failure is "unavailable".
+_KNOWN_ERRORS = frozenset({"no_person_detected", "invalid_image", "image_too_large", "session_not_found"})
+
+_STUB_BODY = {
+    "height_cm": 176.0,
+    "chest_girth_cm": 98.0,
+    "waist_girth_cm": 82.0,
+    "hip_girth_cm": 100.0,
+    "shoulder_length_cm": 45.0,
+    "arm_length_cm": 62.0,
+    "leg_length_cm": 81.0,
+    "neck_girth_cm": 38.0,
+}
+
+
+class SizeApiError(Exception):
+    """A size-API call that gave no usable answer; ``code`` says why."""
+
+    def __init__(self, code: str, detail: str = "") -> None:
+        super().__init__(f"{code}: {detail}" if detail else code)
+        self.code = code
 
 
 async def _pick_key() -> str:
@@ -35,94 +69,88 @@ async def _pick_key() -> str:
     return key
 
 
-async def measure(image_b64: str, sex_model: str) -> dict[str, Any]:
+def _unavailable(path: str, detail: str) -> SizeApiError:
+    logger.warning("size API %s unavailable: %s", path, detail)
+    return SizeApiError("unavailable", detail)
+
+
+async def _post(
+    path: str,
+    body: dict[str, Any],
+    timeout: float,
+    transport: httpx.AsyncBaseTransport | None,
+) -> dict[str, Any]:
+    """POST one call; return the JSON of a 200 or raise SizeApiError."""
     settings = get_settings()
-    if settings.size_api_stub:
+    if await _circuit_open():
+        raise _unavailable(path, "circuit open")
+    try:
+        key = await _pick_key()
+    except BusyError as exc:
+        raise _unavailable(path, "rate bucket full") from exc
+    try:
+        async with httpx.AsyncClient(timeout=timeout, transport=transport) as client:
+            r = await client.post(
+                f"{settings.size_api_base_url.rstrip('/')}{path}",
+                headers={"x-api-key": key},
+                json=body,
+            )
+    except httpx.HTTPError as exc:
+        await _trip_circuit()
+        raise _unavailable(path, f"{type(exc).__name__}") from exc
+    if r.status_code == 200:
+        return r.json()
+    try:
+        error = r.json().get("error")
+    except ValueError:
+        error = None
+    if error in _KNOWN_ERRORS:
+        raise SizeApiError(error)
+    if r.status_code >= 500:
+        await _trip_circuit()
+    raise _unavailable(path, f"HTTP {r.status_code} {error or ''}".strip())
+
+
+async def measure(
+    image_b64: str, *, transport: httpx.AsyncBaseTransport | None = None
+) -> dict[str, Any]:
+    """Measure a full-body photo. The app never asks sex, so it sends "unknown"."""
+    if get_settings().size_api_stub:
         return {
             "session_id": "stub-session",
-            "measurements": {
-                "chest_girth_cm": {"mu": 98.0, "sigma": 2.0},
-                "waist_girth_cm": {"mu": 82.0, "sigma": 2.0},
-                "hip_girth_cm": {"mu": 100.0, "sigma": 2.0},
-                "shoulder_length_cm": {"mu": 45.0, "sigma": 1.0},
-                "inseam_cm": {"mu": 80.0, "sigma": 1.5},
-                "sleeve_length_cm": {"mu": 64.0, "sigma": 1.5},
-                "neck_girth_cm": {"mu": 38.0, "sigma": 1.0},
-                "thigh_girth_cm": {"mu": 58.0, "sigma": 1.5},
-            },
+            "measurements": {k: {"mu": v, "sigma": 2.0} for k, v in _STUB_BODY.items()},
             "low_confidence": False,
         }
-    if await _circuit_open():
-        raise BusyError(
-            "size_api_unavailable",
-            "Size service is temporarily unavailable",
-            retry_after=60,
-        )
-    key = await _pick_key()
-    try:
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            r = await client.post(
-                f"{settings.size_api_base_url.rstrip('/')}/measure",
-                headers={"Authorization": f"Bearer {key}"},
-                json={"image_base64": image_b64, "sex_model": sex_model},
-            )
-            if r.status_code in (429, 503):
-                await _trip_circuit()
-                raise BusyError(
-                    "size_api_busy",
-                    "Size service is busy",
-                    retry_after=int(r.headers.get("Retry-After", "30")),
-                )
-            r.raise_for_status()
-            return r.json()
-    except BusyError:
-        raise
-    except Exception as exc:
-        logger.exception("Size API measure failed: %s", exc)
-        await _trip_circuit()
-        raise BusyError("size_api_unavailable", "Size service error", retry_after=60) from exc
+    return await _post(
+        "/measure", {"image_b64": image_b64, "sex": "unknown"}, MEASURE_TIMEOUT_S, transport
+    )
 
 
-async def recommend(session_id: str, category_id: str) -> dict[str, Any]:
-    settings = get_settings()
-    if settings.size_api_stub:
-        return {
-            "size": "M",
-            "confidence": 0.82,
-            "alternatives": ["S", "L"],
-            "fit_notes": "True to size based on chest",
-            "return_risk": "low",
-        }
-    if await _circuit_open():
-        raise BusyError(
-            "size_api_unavailable",
-            "Size service is temporarily unavailable",
-            retry_after=60,
-        )
-    key = await _pick_key()
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        r = await client.post(
-            f"{settings.size_api_base_url.rstrip('/')}/recommend",
-            headers={"Authorization": f"Bearer {key}"},
-            json={"session_id": session_id, "category_id": category_id},
-        )
-        if r.status_code in (429, 503):
-            raise BusyError("size_api_busy", "Size service is busy", retry_after=30)
-        r.raise_for_status()
-        return r.json()
-
-
-async def register_chart(category_id: str, chart: dict[str, Any]) -> None:
-    settings = get_settings()
-    if settings.size_api_stub:
-        return
-    key = await _pick_key()
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        await client.post(
-            f"{settings.size_api_base_url.rstrip('/')}/charts",
-            headers={"Authorization": f"Bearer {key}"},
-            json={"category_id": category_id, "chart": chart},
-        )
+async def recommend(
+    *,
+    session_id: str | None,
+    measurements: dict[str, float] | None,
+    charts: dict[str, dict[str, Any]],
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Recommend a size per inline chart; returns ``results`` keyed by chart name."""
+    if get_settings().size_api_stub:
+        out: dict[str, dict[str, Any]] = {}
+        for name, chart in charts.items():
+            first = next(iter(chart), None)
+            out[name] = {
+                "size": first,
+                "confidence": 0.8,
+                "sizes": {s: {"verdict": "good", "direction": None} for s in chart},
+            }
+        return out
+    body: dict[str, Any] = {"charts": charts}
+    if session_id is not None:
+        body["session_id"] = session_id
+    if measurements is not None:
+        body["measurements"] = measurements
+    data = await _post("/recommend", body, RECOMMEND_TIMEOUT_S, transport)
+    return data.get("results") or {}
 
 
 async def health() -> bool:
