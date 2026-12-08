@@ -39,11 +39,8 @@ GENERIC_CHART: dict[str, dict[str, list[float]]] = {
     "XL": {"chest_girth_cm": [106, 114], "waist_girth_cm": [90, 98], "hip_girth_cm": [112, 120]},
 }
 
-_PREFERENCE_NOTE = {
-    "slim": "Sized for a closer fit.",
-    "regular": "Sized for your usual fit.",
-    "relaxed": "Sized with a bit more room.",
-}
+# The size API takes no fit preference, so the line never claims one (issue #5).
+SIZED_FROM_BODY = "Based on your measurements."
 
 
 @dataclass(frozen=True)
@@ -124,7 +121,7 @@ def outcome_from_result(result: dict[str, Any]) -> SizeOutcome:
     )
 
 
-def fit_payload(outcome: SizeOutcome, preference: str) -> dict[str, Any]:
+def fit_payload(outcome: SizeOutcome) -> dict[str, Any]:
     """The ``/fit`` response: a size with its notes, or the reason there is none."""
     if outcome.size is None:
         return {"recommended": None, "reason": outcome.reason}
@@ -134,7 +131,7 @@ def fit_payload(outcome: SizeOutcome, preference: str) -> dict[str, Any]:
     return {
         "recommended": outcome.size,
         "headline": f"We recommend {outcome.size}",
-        "detail": _PREFERENCE_NOTE.get(preference, _PREFERENCE_NOTE["regular"]),
+        "detail": SIZED_FROM_BODY,
         "confidence": outcome.confidence,
         "verdict": outcome.verdict,
         "direction": outcome.direction,

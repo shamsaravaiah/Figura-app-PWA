@@ -8,7 +8,7 @@ import { useFlows } from '../state/flows.jsx';
 import { readAndDownscale } from '../lib/image.js';
 import { photoApi } from '../api/index.js';
 
-const NOT_MEASURED = 'Your photo is saved. We couldn’t measure it just now — upload it again in a bit.';
+const NOT_MEASURED = 'We couldn’t measure it just now. Try uploading it again soon.';
 
 /**
  * Personal photo upload (spec §13). Same sheet from Try on (path B) and Create account (path A).
@@ -78,7 +78,7 @@ export default function PhotoSheet({ onClose, closing, isTop, mode = 'tryon', ga
       <input ref={libraryInput} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden onChange={onFile} />
       {phase === 'accepted' ? (
         <>
-          <h2 className="photo__title">Perfect — that works.</h2>
+          <h2 className="photo__title">{measured ? 'Perfect — that works.' : 'Photo saved'}</h2>
           <p className="photo__sub">{measured ? 'We’ll map your measurements from this photo. You can retake it anytime.' : NOT_MEASURED}</p>
           <div className="photo__accepted">
             <span className="photo__ok" aria-label="Photo accepted"><Icon name="check" size={12} stroke={3} /></span>

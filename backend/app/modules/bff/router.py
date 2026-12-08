@@ -730,19 +730,18 @@ async def fit(
 ) -> Any:
     user = await user_from_request(request)
     product_id = (body or {}).get("productId")
-    preference = (body or {}).get("preference") or "regular"
     item = await _resolve_item(session, str(product_id)) if product_id else None
     if item is None:
         return _err(404, "Product not found", code="not_found")
 
     # A size only from the size API; otherwise the reason there is none (issue #5).
     if user is None:
-        return fit_payload(SizeOutcome(size=None, reason="no_body"), preference)
+        return fit_payload(SizeOutcome(size=None, reason="no_body"))
     product = await sizing_service.sized_product(session, item.id)
     if product is None:
         return _err(404, "Product not found", code="not_found")
     outcomes = await sizing_service.recommend_many(session, user.id, [product])
-    return fit_payload(outcomes[product.id], preference)
+    return fit_payload(outcomes[product.id])
 
 
 # ------------------------------ Stylist ------------------------------

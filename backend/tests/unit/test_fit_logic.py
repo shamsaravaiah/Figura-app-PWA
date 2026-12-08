@@ -66,10 +66,10 @@ def test_outcome_success_and_poor_caution():
         {"size": "L", "confidence": 0.61, "sizes": {"L": {"verdict": "poor", "direction": "tight"}}}
     )
     assert out == SizeOutcome(size="L", reason=None, confidence=0.61, verdict="poor", direction="tight")
-    payload = fl.fit_payload(out, "regular")
+    payload = fl.fit_payload(out)
     assert payload["recommended"] == "L"
     assert payload["headline"] == "We recommend L"
-    assert payload["detail"] == "Sized for your usual fit."
+    assert payload["detail"] == "Based on your measurements."
     assert payload["caution"] == "Heads up: it may still feel tight."
     assert payload["verdict"] == "poor"
     assert payload["direction"] == "tight"
@@ -77,8 +77,8 @@ def test_outcome_success_and_poor_caution():
 
 def test_good_fit_has_no_caution():
     out = fl.outcome_from_result({"size": "M", "confidence": 0.9, "sizes": {"M": {"verdict": "good"}}})
-    assert fl.fit_payload(out, "slim")["caution"] is None
-    assert fl.fit_payload(out, "slim")["detail"] == "Sized for a closer fit."
+    assert fl.fit_payload(out)["caution"] is None
+    assert fl.fit_payload(out)["detail"] == "Based on your measurements."
 
 
 def test_outcome_no_shared_is_no_chart():
@@ -88,7 +88,7 @@ def test_outcome_no_shared_is_no_chart():
 
 @pytest.mark.parametrize("reason", ["no_body", "photo_expired", "no_chart", "unavailable", "not_clothing"])
 def test_payload_non_success_has_no_size(reason):
-    payload = fl.fit_payload(SizeOutcome(size=None, reason=reason), "regular")
+    payload = fl.fit_payload(SizeOutcome(size=None, reason=reason))
     assert payload == {"recommended": None, "reason": reason}
 
 

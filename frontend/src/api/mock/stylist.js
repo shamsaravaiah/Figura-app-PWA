@@ -41,7 +41,7 @@ export function stylistReply({
     if (/size|take|fit|\b(xs|s|m|l|xl)\b/.test(t) && !/pants|trousers|suit|go with|similar/.test(t)) {
       const r = recommendSize(p, measurements, fitPref);
       if (!r.recommended) return { text: 'I don’t have your measurements yet, so I can’t give a size. Add them in My profile and ask again.' };
-      return { text: `Yes — size ${r.recommended} is your recommended size for the ${p.name} (${fitPref || 'regular'} fit). ${r.detail}${r.uncertainty ? ' ' + r.uncertainty : ''}${blurb}` };
+      return { text: `Yes — size ${r.recommended} is your recommended size for the ${p.name} (${fitPref || 'regular'} fit). ${r.detail}${r.caution ? ' ' + r.caution : ''}${blurb}` };
     }
     if (/thick|layer|over/.test(t)) {
       const r = recommendSize(p, measurements, 'relaxed');

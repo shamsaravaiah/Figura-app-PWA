@@ -11,7 +11,7 @@ const AREA = { chest: 'chest and shoulders', waist: 'waist and hips' };
 export function recommendSize(product, measurements, preference = 'regular') {
   const chart = CHART[product.role];
   if (!chart || !measurements || measurements[chart.key] == null) {
-    return { recommended: null, reason: 'We need your measurements to recommend a size.', confidence: 'none' };
+    return { recommended: null, reason: 'no_body' };
   }
   const labels = product.sizes.map(s => s.label).filter(l => chart.ranges[l]);
   const v = measurements[chart.key];
@@ -39,7 +39,7 @@ export function recommendSize(product, measurements, preference = 'regular') {
     confidence,
     headline: `${size} — Your perfect fit`,
     detail: fitText,
-    uncertainty: confidence === 'high' ? null : 'Your measurements sit between two sizes, so this is less certain. Check the store’s size guide.',
+    caution: confidence === 'high' ? null : 'Your measurements sit between two sizes, so this is less certain. Check the store’s size guide.',
     basis: { measurement: chart.key, value: v }
   };
 }
