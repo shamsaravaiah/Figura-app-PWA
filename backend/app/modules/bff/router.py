@@ -1497,6 +1497,21 @@ async def me_get(
     }
 
 
+def _edited_after(old: Any, new: dict[str, Any], old_edited: Any) -> dict[str, bool]:
+    """Per-field edited map after a profile save: a changed value is edited, a cleared one is not.
+
+    A legacy ``measurementsEdited: true`` (before issue #5) counts as no field.
+    """
+    old = old if isinstance(old, dict) else {}
+    edited = dict(old_edited) if isinstance(old_edited, dict) else {}
+    for field, value in new.items():
+        if value is None:
+            edited.pop(field, None)
+        elif value != old.get(field):
+            edited[field] = True
+    return edited
+
+
 @router.patch("/me/profile")
 async def me_profile(
     body: dict[str, Any],
@@ -1511,9 +1526,9 @@ async def me_profile(
         m = body["measurements"]
         if m.get("height") is not None:
             patch["height_cm"] = m["height"]
-        await bff_state.patch_me_extra(
-            user.id, {"measurements": m, "measurementsEdited": True}
-        )
+        extra = await bff_state.get_me_extra(user.id)
+        edited = _edited_after(extra.get("measurements"), m, extra.get("measurementsEdited"))
+        await bff_state.patch_me_extra(user.id, {"measurements": m, "measurementsEdited": edited})
     if patch:
         await profile_service.patch_profile(session, user.id, ProfilePatch(**patch))
         await session.commit()
@@ -1930,11 +1945,16 @@ async def me_remove_wardrobe(
 
 
 @router.delete("/me/photo")
-async def me_delete_photo(request: Request) -> dict[str, Any]:
+async def me_delete_photo(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Delete the photo and every measurement, as the delete dialog promises (issue #5)."""
     user = await require_user(request)
-    extra = await bff_state.get_me_extra(user.id)
-    extra.pop("photo", None)
-    await bff_state.patch_me_extra(user.id, {"photo": None})
+    await bff_state.unset_me_extra(user.id, ["photo", "measurements", "measurementsEdited"])
+    await profile_service.clear_height(session, user.id)  # GET /me falls back to it
+    await sizing_service.delete_measurements(session, user.id)
+    await session.commit()
     return {"ok": True}
 
 

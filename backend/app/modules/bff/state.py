@@ -79,6 +79,16 @@ async def get_me_extra(user_id: UUID) -> dict[str, Any]:
         return {}
 
 
+async def unset_me_extra(user_id: UUID, keys: list[str]) -> dict[str, Any]:
+    """Remove keys (patch_me_extra cannot: it skips None values)."""
+    cur = await get_me_extra(user_id)
+    for key in keys:
+        cur.pop(key, None)
+    r = await get_redis()
+    await r.set(_me_extra_key(user_id), json.dumps(cur, default=str))
+    return cur
+
+
 async def patch_me_extra(user_id: UUID, patch: dict[str, Any]) -> dict[str, Any]:
     cur = await get_me_extra(user_id)
     cur.update({k: v for k, v in patch.items() if v is not None})

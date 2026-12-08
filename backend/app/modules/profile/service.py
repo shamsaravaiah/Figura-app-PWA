@@ -291,6 +291,14 @@ async def patch_profile(
     return await _compose_profile(session, user_id)
 
 
+async def clear_height(session: AsyncSession, user_id: UUID) -> None:
+    """Empty the stored height (patch_profile cannot: the repo skips None)."""
+    profile = await repo.get_profile(session, user_id)
+    if profile is not None:
+        profile.height_cm = None
+        await session.flush()
+
+
 async def get_onboarding(session: AsyncSession, user_id: UUID) -> OnboardingStatus:
     user = await identity_service.get_user(session, user_id)
     if user is None:

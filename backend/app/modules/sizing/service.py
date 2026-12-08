@@ -86,10 +86,10 @@ async def measure_photo(session: AsyncSession, user_id: UUID, asset_id: UUID) ->
     return profile_from_api(result.get("measurements") or {})
 
 
-async def delete_measurements(session: AsyncSession, user_id: UUID) -> dict[str, int]:
-    count = await repo.soft_delete_measurements(session, user_id)
+async def delete_measurements(session: AsyncSession, user_id: UUID) -> None:
+    """Delete the user's measurements, stored recommendations and cached sizes."""
+    await repo.hard_delete_measurements(session, user_id)
     redis = await get_redis()
-    # Best-effort cache bust for this user's recommendations
     cursor = 0
     pattern = f"figura:sizing:rec:{user_id}:*"
     while True:
@@ -98,7 +98,6 @@ async def delete_measurements(session: AsyncSession, user_id: UUID) -> dict[str,
             await redis.delete(*keys)
         if cursor == 0:
             break
-    return {"deleted": count}
 
 
 # ---- one recommend path (issue #5) ----
