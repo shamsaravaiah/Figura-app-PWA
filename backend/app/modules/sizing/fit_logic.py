@@ -22,11 +22,8 @@ PROFILE_TO_API: dict[str, str] = {
     "inseam": "leg_length_cm",
     "neck": "neck_girth_cm",
 }
-# The live model's shoulder_length_cm is ~16 cm (neck to shoulder point), while My profile's
-# "Shoulders" is a 30-70 cm width: never copy it from a photo. A typed width is still sent.
-# Drop this exclusion once tailor-swift's shoulder_length_cm means width, as its docs say.
-_NOT_FROM_PHOTO = {"shoulder_length_cm"}
-_API_TO_PROFILE = {v: k for k, v in PROFILE_TO_API.items() if v not in _NOT_FROM_PHOTO}
+# shoulder_length_cm is the width across the shoulders (tailor-swift v11 and later).
+_API_TO_PROFILE = {v: k for k, v in PROFILE_TO_API.items()}
 
 # Catalog categories that carry no sizes (bags, accessories, ...).
 NOT_CLOTHING: frozenset[str] = frozenset({"Hem"})
@@ -183,10 +180,10 @@ def fit_label(tags: dict[str, Any] | None) -> str | None:
 # shopper reads is judged again here from the areas that get a bar, so a hidden key can
 # never drive a heading the bars contradict (review, 2026-12-08).
 
-# Bar label, sentence noun, width or length; in screen order. Shoulders are left out: the
-# model's shoulder_length_cm is a length (~16 cm), so a width band would read "Too loose".
+# Bar label, sentence noun, width or length; in screen order. Height gets no bar.
 _AREAS: dict[str, tuple[str, str, str]] = {
     "chest_girth_cm": ("Chest", "chest", "width"),
+    "shoulder_length_cm": ("Shoulders", "shoulders", "width"),
     "waist_girth_cm": ("Waist", "waist", "width"),
     "hip_girth_cm": ("Hips", "hips", "width"),
     "neck_girth_cm": ("Neck", "neck", "width"),

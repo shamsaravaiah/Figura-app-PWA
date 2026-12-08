@@ -88,11 +88,10 @@ def test_default_labels():
     assert fl.DEFAULT_SIZE_LABELS == ("S", "M", "L")
 
 
-def test_photo_shoulder_is_not_shown_as_shoulder_width():
-    """The model's shoulder_length_cm is ~16 cm (neck to shoulder point), not the 30-70 cm
-    width My profile shows and validates: copying it blocked every profile save."""
-    out = fl.profile_from_api({"shoulder_length_cm": {"mu": 16.4, "sigma": 1}, "chest_girth_cm": {"mu": 93, "sigma": 9}})
-    assert out == {"chest": 93}
+def test_photo_shoulder_width_fills_my_profile():
+    """Since tailor-swift v11, shoulder_length_cm is the width across the shoulders (~42 cm)."""
+    out = fl.profile_from_api({"shoulder_length_cm": {"mu": 42.1, "sigma": 2.4}, "chest_girth_cm": {"mu": 93, "sigma": 9}})
+    assert out == {"shoulders": 42, "chest": 93}
 
 
 def test_typed_shoulder_width_is_still_sent():
@@ -185,12 +184,21 @@ def test_recommended_but_poor_says_best_match():
 def test_lengths_and_shoulders():
     sizes = {"M": {"verdict": "poor", "direction": "short",
                    "fit": {"arm_length_cm": {"status": "too_short", "z": 2.4},
-                           "shoulder_length_cm": {"status": "too_loose", "z": 9.0}}}}
+                           "shoulder_length_cm": {"status": "in", "z": 0.2}}}}
     m = fl.size_fits(sizes, "M", ["M"])["M"]
     assert m["heading"] == "Way too short"
-    assert [(b["label"], b["text"]) for b in m["bars"]] == [("Sleeve", "Too short")]  # shoulders: length, not width
-    assert m["bars"][0]["position"] < 0.5
+    assert [(b["label"], b["kind"], b["text"]) for b in m["bars"]] == [
+        ("Shoulders", "width", "Perfect"), ("Sleeve", "length", "Too short")]
+    assert m["bars"][1]["position"] < 0.5
     assert m["reason"] == "Our best match for you. Much too short in the sleeves."
+
+
+def test_tight_shoulders_are_named():
+    out = _one({"chest_girth_cm": _cell("in"), "shoulder_length_cm": _cell("a_little_tight", 1.2)},
+               verdict="close", direction="tight", label="M", labels=("M", "L"), recommended="L")
+    assert out["heading"] == "A little snug"
+    assert out["reason"] == "One size below your recommendation. Expect a snug feel across the shoulders."
+    assert [b["label"] for b in out["bars"]] == ["Chest", "Shoulders"]
 
 
 def test_old_cache_without_sizes_gives_no_detail():
@@ -218,16 +226,16 @@ def _one(fit, verdict="poor", direction="loose", label="L", recommended="L", lab
     return fl.size_fits(sizes, recommended, list(labels))[label]
 
 
-def test_hidden_shoulder_does_not_crash_or_drive_the_verdict():
-    # The API grades shoulders too; a photo's ~16 cm shoulder reads far too loose on every size.
-    out = _one({"chest_girth_cm": _cell("in"), "shoulder_length_cm": _cell("too_loose", 19.0)})
+def test_hidden_height_does_not_crash_or_drive_the_verdict():
+    # The API grades height too, but height gets no bar.
+    out = _one({"chest_girth_cm": _cell("in"), "height_cm": _cell("too_long", 19.0)})
     assert out["verdict"] == "good"
     assert out["heading"] == "Your recommended size"
     assert [b["label"] for b in out["bars"]] == ["Chest"]
 
 
 def test_direction_comes_from_the_shown_areas():
-    out = _one({"chest_girth_cm": _cell("a_little_tight", 0.5), "shoulder_length_cm": _cell("a_little_loose", 1.5)},
+    out = _one({"chest_girth_cm": _cell("a_little_tight", 0.5), "height_cm": _cell("a_little_long", 1.5)},
                verdict="close", direction="loose", label="M", labels=("M", "L"))
     assert out["heading"] == "A little snug"
     assert out["reason"] == "One size below your recommendation. Expect a snug feel across the chest."
@@ -241,7 +249,7 @@ def test_poor_names_only_the_areas_that_are_too_far():
 
 
 def test_recommended_with_no_shown_area_is_still_our_pick():
-    out = _one({"height_cm": _cell("in"), "shoulder_length_cm": _cell("too_loose", 9.0)})
+    out = _one({"height_cm": _cell("in")})
     assert out == {"verdict": None, "heading": "Our pick for you",
                    "reason": "Based on your measurements.", "bars": []}
 
