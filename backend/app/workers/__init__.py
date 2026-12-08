@@ -1,6 +1,5 @@
 """Background job processors."""
 
-from app.workers.sizing import process_sizing_job
 from app.workers.tryon import process_tryon_job
 
 try:
@@ -32,7 +31,6 @@ except ImportError:  # pragma: no cover
     process_privacy_job = None  # type: ignore[assignment]
 
 __all__ = [
-    "process_sizing_job",
     "process_tryon_job",
     "process_tagging_job",
     "process_taste_vector_job",

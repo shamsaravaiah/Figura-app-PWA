@@ -98,7 +98,7 @@ class Settings(BaseSettings):
 
     size_api_base_url: str = "https://your-size-api.example.com"
     size_api_keys: str = "key1,key2,key3,key4,key5,key6,key7,key8,key9,key10"
-    size_api_stub: bool = True
+    size_api_stub: bool = False
 
     # Products API (vendor catalog). Prefer these over deprecated catalog_source_url.
     products_api_base_url: str = "http://4.223.119.47:8080"

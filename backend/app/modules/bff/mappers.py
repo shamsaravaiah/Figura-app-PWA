@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from app.modules.catalog.models import CatalogItem
+from app.modules.sizing.fit_logic import DEFAULT_SIZE_LABELS
 
 # Retail facet labels + wardrobe taxonomy → frontend outfit roles.
 ROLE_FROM_CATEGORY = {
@@ -397,7 +398,7 @@ def product_from_item(item: CatalogItem) -> dict[str, Any]:
     images = [item.image_url] if item.image_url else []
     color_name = item.primary_color or "Default"
     family = color_family(color_name)
-    sizes = [{"label": s, "stock": "unknown"} for s in (item.sizes or ["S", "M", "L"])]
+    sizes = [{"label": s, "stock": "unknown"} for s in (item.sizes or DEFAULT_SIZE_LABELS)]
     price = None
     if item.price is not None:
         price = {"amount": item.price, "currency": item.currency or "SEK"}
@@ -469,7 +470,7 @@ def product_from_link(
     if isinstance(tags, dict):
         color_name = tags.get("primary_color") or tags.get("color")
     color_name = color_name or "Default"
-    sizes_raw = getattr(link, "sizes", None) or ["S", "M", "L"]
+    sizes_raw = getattr(link, "sizes", None) or DEFAULT_SIZE_LABELS
     sizes = [{"label": s, "stock": "unknown"} for s in sizes_raw]
     price = None
     if getattr(link, "price", None) is not None:

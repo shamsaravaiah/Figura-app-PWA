@@ -8,6 +8,8 @@ import { useFlows } from '../state/flows.jsx';
 import { readAndDownscale } from '../lib/image.js';
 import { photoApi } from '../api/index.js';
 
+const NOT_MEASURED = 'We couldn’t measure it just now. Try uploading it again soon.';
+
 /**
  * Personal photo upload (spec §13). Same sheet from Try on (path B) and Create account (path A).
  * mode: 'tryon' → Show my results · 'account' → Create account · 'update' → Use this photo
@@ -21,6 +23,7 @@ export default function PhotoSheet({ onClose, closing, isTop, mode = 'tryon', ga
   const [phase, setPhase] = useState(mode !== 'update' && state.photo ? 'accepted' : 'idle'); // idle|uploading|accepted|rejected
   const [preview, setPreview] = useState(mode !== 'update' ? state.photo?.url : null);
   const [reason, setReason] = useState(null);
+  const [measured, setMeasured] = useState(true);
 
   const pickCamera = () => cameraInput.current?.click();
   const pickLibrary = () => libraryInput.current?.click();
@@ -35,21 +38,26 @@ export default function PhotoSheet({ onClose, closing, isTop, mode = 'tryon', ga
       setPreview(img.dataUrl);
       const r = await photoApi.upload(img);
       if (r.status === 'accepted') {
-        patch({ photo: { id: r.photoId, url: r.url || img.dataUrl }, measurements: r.measurements || state.measurements, measurementsEdited: {}, measurementsOutdated: false });
+        const ok = r.measured !== false;
+        patch(ok
+          ? { photo: { id: r.photoId, url: r.url || img.dataUrl }, measurements: r.measurements || state.measurements, measurementsEdited: {}, measurementsOutdated: false }
+          : { photo: { id: r.photoId, url: r.url || img.dataUrl } });
+        setMeasured(ok);
         setPhase('accepted');
       } else {
         setPhase('rejected'); setReason(r.reason || 'We couldn’t use this photo.');
       }
     } catch (err) {
       setPhase('rejected');
-      setReason(err?.message === 'unreadable' ? 'We couldn’t read this photo. Try another one.' : 'Upload failed. Check your connection and try again.');
+      setReason(err?.message === 'unreadable' ? 'We couldn’t open this photo. Try another one.' : 'Upload failed. Check your connection and try again.');
     }
   };
 
   const proceed = () => {
     if (mode === 'tryon') { onClose(); setTimeout(() => flows.tryOn(garments || []), 200); }
     else if (mode === 'account') { onClose(); setTimeout(() => ui.open('signIn', { pending: { type: 'account-created' }, reason: 'account' }), 200); }
-    else { onClose(); ui.toast('Photo updated. Your measurements were refreshed.', { tone: 'success' }); }
+    else if (measured) { onClose(); ui.toast('Photo updated. Your measurements were refreshed.', { tone: 'success' }); }
+    else { onClose(); ui.toast(NOT_MEASURED); }
   };
   const cta = mode === 'tryon' ? 'Show my results' : mode === 'account' ? (state.user ? 'Continue' : 'Create account') : 'Use this photo';
 
@@ -70,8 +78,8 @@ export default function PhotoSheet({ onClose, closing, isTop, mode = 'tryon', ga
       <input ref={libraryInput} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden onChange={onFile} />
       {phase === 'accepted' ? (
         <>
-          <h2 className="photo__title">Perfect — that works.</h2>
-          <p className="photo__sub">We’ll map your measurements from this photo. You can retake it anytime.</p>
+          <h2 className="photo__title">{measured ? 'Perfect — that works.' : 'Photo saved'}</h2>
+          <p className="photo__sub">{measured ? 'We’ll map your measurements from this photo. You can retake it anytime.' : NOT_MEASURED}</p>
           <div className="photo__accepted">
             <span className="photo__ok" aria-label="Photo accepted"><Icon name="check" size={12} stroke={3} /></span>
             <img src={preview} alt="Your photo" />

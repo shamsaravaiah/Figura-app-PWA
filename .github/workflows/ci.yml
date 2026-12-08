@@ -29,8 +29,15 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U figura -d figura"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine   # me_extra and the size cache live in Redis
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql+asyncpg://figura:figura@localhost:5432/figura
+      REDIS_URL: redis://localhost:6379/0
       DEBUG: "false"
     steps:
       - uses: actions/checkout@v4

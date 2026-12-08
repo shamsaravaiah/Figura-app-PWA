@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import CurrentUser
 from app.core.db import get_db
 from app.core.errors import AppError, NotFound
+from app.core.providers.size_api import SizeApiError
 from app.core.ids import new_id
 from app.modules.bff import state as bff_state
 from app.core.config import get_settings
@@ -46,8 +47,8 @@ from app.modules.outfits import service as outfits_service
 from app.modules.outfits.schemas import OutfitCreate, OutfitItemIn, OutfitPatch
 from app.modules.profile import service as profile_service
 from app.modules.profile.schemas import ProfilePatch
-from app.modules.sizing import repo as sizing_repo
 from app.modules.sizing import service as sizing_service
+from app.modules.sizing.fit_logic import SizeOutcome, fit_payload
 from app.modules.stylist import service as stylist_service
 from app.modules.stylist.schemas import ConversationCreate
 from app.modules.tryon import service as tryon_service
@@ -71,8 +72,12 @@ async def _sizes_for_tryon(
     user_id: UUID,
     garment_refs: list[Any] | None,
 ) -> dict[str, Any]:
-    """Map try-on garment refs → { externalProductId: { recommended, confidence } }."""
+    """Map try-on garment refs → { externalProductId: { recommended, confidence } }.
+
+    Only products the size API gave a size for are included (issue #5)."""
     sizes: dict[str, Any] = {}
+    sized: list[sizing_service.SizedProduct] = []
+    external: dict[UUID, str] = {}
     for ref in garment_refs or []:
         item_id: UUID | None = None
         if isinstance(ref, dict):
@@ -91,22 +96,14 @@ async def _sizes_for_tryon(
         item = await catalog_repo.get_item(session, item_id)
         if item is None or not item.external_id:
             continue
-        recommended = "M"
-        confidence = 0.55
-        try:
-            rec = await sizing_service.recommend(
-                session,
-                user_id,
-                garment_ref=f"catalog:{item.id}",
-            )
-            recommended = getattr(rec, "size", None) or getattr(rec, "recommended_size", None) or recommended
-            confidence = float(getattr(rec, "confidence", confidence) or confidence)
-        except Exception:
-            logger.debug("tryon size recommend fallback", exc_info=True)
-        sizes[str(item.external_id)] = {
-            "recommended": recommended,
-            "confidence": confidence,
-        }
+        product = await sizing_service.sized_product(session, item.id)
+        if product is not None:
+            sized.append(product)
+            external[item.id] = str(item.external_id)
+    outcomes = await sizing_service.recommend_many(session, user_id, sized) if sized else {}
+    for pid, outcome in outcomes.items():
+        if outcome.size is not None:
+            sizes[external[pid]] = {"recommended": outcome.size, "confidence": outcome.confidence}
     return sizes
 
 
@@ -533,6 +530,14 @@ async def photos_upload_url(
     return payload
 
 
+_UNREADABLE_PHOTO = "We couldn't open this photo. Try another one."
+_PHOTO_REJECTED = {
+    "no_person_detected": "We couldn't see all of you. Try a photo from head to toe.",
+    "invalid_image": _UNREADABLE_PHOTO,
+    "image_too_large": _UNREADABLE_PHOTO,
+}
+
+
 @router.post("/photos/{photo_id}/validate")
 async def photos_validate(
     photo_id: str,
@@ -551,6 +556,16 @@ async def photos_validate(
     except Exception:
         return _err(400, "Upload not found. Try again.", code="upload_missing", retryable=True)
 
+    # Measure first: a photo the size API rejects is not kept (issue #5).
+    try:
+        measured: dict[str, int] | None = await sizing_service.measure_photo(session, user.id, asset_id)
+    except SizeApiError as exc:
+        if exc.code in _PHOTO_REJECTED:
+            await media_service.delete_asset_and_blob(session, asset_id, owner_id=user.id)
+            await session.commit()
+            return {"status": "rejected", "reason": _PHOTO_REJECTED[exc.code]}
+        measured = None  # API down: keep the photo and the measurements we had
+
     person = await tryon_service.create_person_photo(
         session,
         user.id,
@@ -559,45 +574,10 @@ async def photos_validate(
     await session.commit()
 
     read_url = person.read_url or media_service.signed_url_for_asset(asset)
-    measurements = {
-        "height": 182,
-        "chest": 102,
-        "waist": 84,
-        "hips": 98,
-        "shoulders": 46,
-        "sleeve": 64,
-        "inseam": 81,
-        "neck": 39,
-    }
-    # Persist BodyMeasurement so /fit and try-on sizing can recommend.
-    try:
-        pending = await sizing_repo.create_pending_measurement(
-            session,
-            user_id=user.id,
-            sex_model="male",
-            source_asset_id=asset_id,
-        )
-        await sizing_repo.finalize_measurement(
-            session,
-            pending,
-            sizeapi_session_id="bff-photo-validate",
-            measurements=measurements,
-            low_confidence=True,
-            status="ready",
-            notes="Estimated from photo validate (stub size API)",
-        )
-        await session.commit()
-    except Exception:
-        logger.exception("failed to persist body measurements from photo validate")
-
-    extra = await bff_state.patch_me_extra(
-        user.id,
-        {
-            "photo": {"id": photo_id, "photoId": photo_id, "url": read_url},
-            "measurements": measurements,
-            "measurementsEdited": {},
-        },
-    )
+    extra_patch: dict[str, Any] = {"photo": {"id": photo_id, "photoId": photo_id, "url": read_url}}
+    if measured is not None:
+        extra_patch.update({"measurements": measured, "measurementsEdited": {}})
+    extra = await bff_state.patch_me_extra(user.id, extra_patch)
     await bff_state.save_photo_binding(
         photo_id,
         {
@@ -611,7 +591,8 @@ async def photos_validate(
         "status": "accepted",
         "photoId": photo_id,
         "url": read_url,
-        "measurements": extra.get("measurements") or measurements,
+        "measurements": extra.get("measurements"),
+        "measured": measured is not None,
     }
 
 
@@ -749,37 +730,18 @@ async def fit(
 ) -> Any:
     user = await user_from_request(request)
     product_id = (body or {}).get("productId")
-    preference = (body or {}).get("preference") or "regular"
     item = await _resolve_item(session, str(product_id)) if product_id else None
     if item is None:
         return _err(404, "Product not found", code="not_found")
 
-    # Prefer sizing service when authenticated; otherwise heuristic.
-    recommended = "M"
-    confidence = 0.55
-    if user is not None:
-        try:
-            rec = await sizing_service.recommend(
-                session,
-                user.id,
-                garment_ref=f"catalog:{item.id}",
-            )
-            recommended = getattr(rec, "size", None) or getattr(rec, "recommended_size", None) or recommended
-            confidence = float(getattr(rec, "confidence", confidence) or confidence)
-        except Exception:
-            logger.debug("sizing recommend fallback", exc_info=True)
-
-    pref_note = {
-        "slim": "Sized for a closer fit.",
-        "regular": "Sized for your usual fit.",
-        "relaxed": "Sized with a bit more room.",
-    }.get(preference, "Sized for your usual fit.")
-    return {
-        "recommended": recommended,
-        "headline": f"We recommend {recommended}",
-        "detail": pref_note,
-        "confidence": confidence,
-    }
+    # A size only from the size API; otherwise the reason there is none (issue #5).
+    if user is None:
+        return fit_payload(SizeOutcome(size=None, reason="no_body"))
+    product = await sizing_service.sized_product(session, item.id)
+    if product is None:
+        return _err(404, "Product not found", code="not_found")
+    outcomes = await sizing_service.recommend_many(session, user.id, [product])
+    return fit_payload(outcomes[product.id])
 
 
 # ------------------------------ Stylist ------------------------------
@@ -1148,23 +1110,16 @@ async def stylist(
     size_ask = _stylist_is_size_ask(user_text)
     own_ask = _stylist_is_own_ask(user_text)
 
-    # Deterministic size answer only when sizing service returns a real size.
-    # Otherwise fall through so the agent can use measurements from [User context].
+    # Deterministic size answer only when the size API returns a real size.
+    # Otherwise fall through: the agent's recommend_size tool returns the reason.
     if size_ask and focus_items:
         item = focus_items[0]
         product = product_from_item(item)
         recommended = None
         detail = None
-        try:
-            rec = await sizing_service.recommend(
-                session, user.id, garment_ref=f"catalog:{item.id}"
-            )
-            recommended = getattr(rec, "size", None) or getattr(
-                rec, "recommended_size", None
-            )
-            detail = getattr(rec, "rationale", None) or getattr(rec, "detail", None)
-        except Exception:
-            logger.debug("stylist size recommend failed", exc_info=True)
+        sized = await sizing_service.sized_product(session, item.id)
+        if sized is not None:
+            recommended = (await sizing_service.recommend_many(session, user.id, [sized]))[sized.id].size
         if recommended:
             fit = None
             if isinstance(client_state, dict):
@@ -1486,26 +1441,24 @@ async def me_get(
             if w.get("productId"):
                 focus_ids.add(str(w["productId"]))
         by_id = {str(p.get("id")): p for p in products}
-        for pid in list(focus_ids)[:24]:
+        wanted: dict[UUID, dict[str, Any]] = {}
+        sized_list: list[sizing_service.SizedProduct] = []
+        for pid in sorted(focus_ids):
             p = by_id.get(pid)
             if not p or p.get("yourSize"):
                 continue
             item = await _resolve_item(session, pid)
-            if item is None:
-                continue
-            try:
-                rec = await sizing_service.recommend(
-                    session, user.id, garment_ref=f"catalog:{item.id}"
-                )
-                size = getattr(rec, "size", None) or getattr(
-                    rec, "recommended_size", None
-                )
-                if size:
-                    p["yourSize"] = size
-            except Exception:
-                continue
+            sized = await sizing_service.sized_product(session, item.id) if item is not None else None
+            if sized is not None:
+                wanted[sized.id] = p
+                sized_list.append(sized)
+        # One API call for up to 20 products; a size only where the API gave one.
+        outcomes = await sizing_service.recommend_many(session, user.id, sized_list) if sized_list else {}
+        for sid, outcome in outcomes.items():
+            if outcome.size is not None:
+                wanted[sid]["yourSize"] = outcome.size
     except Exception:
-        logger.debug("yourSize enrichment skipped", exc_info=True)
+        logger.warning("yourSize enrichment failed", exc_info=True)
 
     measurements = extra.get("measurements") or {
         k: v
@@ -1543,6 +1496,21 @@ async def me_get(
     }
 
 
+def _edited_after(old: Any, new: dict[str, Any], old_edited: Any) -> dict[str, bool]:
+    """Per-field edited map after a profile save: a changed value is edited, a cleared one is not.
+
+    A legacy ``measurementsEdited: true`` (before issue #5) counts as no field.
+    """
+    old = old if isinstance(old, dict) else {}
+    edited = dict(old_edited) if isinstance(old_edited, dict) else {}
+    for field, value in new.items():
+        if value is None:
+            edited.pop(field, None)
+        elif value != old.get(field):
+            edited[field] = True
+    return edited
+
+
 @router.patch("/me/profile")
 async def me_profile(
     body: dict[str, Any],
@@ -1557,9 +1525,9 @@ async def me_profile(
         m = body["measurements"]
         if m.get("height") is not None:
             patch["height_cm"] = m["height"]
-        await bff_state.patch_me_extra(
-            user.id, {"measurements": m, "measurementsEdited": True}
-        )
+        extra = await bff_state.get_me_extra(user.id)
+        edited = _edited_after(extra.get("measurements"), m, extra.get("measurementsEdited"))
+        await bff_state.patch_me_extra(user.id, {"measurements": m, "measurementsEdited": edited})
     if patch:
         await profile_service.patch_profile(session, user.id, ProfilePatch(**patch))
         await session.commit()
@@ -1976,11 +1944,17 @@ async def me_remove_wardrobe(
 
 
 @router.delete("/me/photo")
-async def me_delete_photo(request: Request) -> dict[str, Any]:
+async def me_delete_photo(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Delete the photo and every measurement, as the delete dialog promises (issue #5)."""
     user = await require_user(request)
-    extra = await bff_state.get_me_extra(user.id)
-    extra.pop("photo", None)
-    await bff_state.patch_me_extra(user.id, {"photo": None})
+    # Database first: if it fails, the photo stays and a retry deletes everything.
+    await profile_service.clear_height(session, user.id)  # GET /me falls back to it
+    await sizing_service.delete_measurements(session, user.id)
+    await session.commit()
+    await bff_state.unset_me_extra(user.id, ["photo", "measurements", "measurementsEdited"])
     return {"ok": True}
 
 

@@ -258,12 +258,23 @@ async def run_tool(
             return {"items": local_cards}
 
         if name == "recommend_size":
+            from dataclasses import asdict
+
+            from app.core.types import GarmentRef, GarmentSource
             from app.modules.sizing import service as sizing_service
 
-            out = await sizing_service.recommend(
-                session, user_id, arguments["garment_ref"]
-            )
-            return out.model_dump() if hasattr(out, "model_dump") else dict(out)
+            # Only catalog items have sizes to recommend; never a size the API did not give.
+            try:
+                ref = GarmentRef.parse(str(arguments.get("garment_ref") or ""))
+            except Exception:
+                ref = None
+            if ref is None or ref.source != GarmentSource.CATALOG:
+                return {"size": None, "reason": "no_chart"}
+            product = await sizing_service.sized_product(session, ref.id)
+            if product is None:
+                return {"size": None, "reason": "no_chart"}
+            outcome = (await sizing_service.recommend_many(session, user_id, [product]))[product.id]
+            return asdict(outcome)
 
         if name == "save_outfit":
             from app.modules.outfits import service as outfits_service
