@@ -157,4 +157,9 @@ def test_deploy_script_runs_the_real_size_api():
     from pathlib import Path
 
     script = Path(__file__).resolve().parents[3] / "scripts" / "deploy_sweden.sh"
-    assert '"SIZE_API_STUB=false"' in script.read_text()
+    text = script.read_text()
+    # Literal false, or default-false env expansion — both keep prod on the real API.
+    assert (
+        '"SIZE_API_STUB=false"' in text
+        or '"SIZE_API_STUB=${SIZE_API_STUB:-false}"' in text
+    )

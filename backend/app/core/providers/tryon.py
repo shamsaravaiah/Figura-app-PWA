@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import logging
 import re
+import time
 from typing import Any, Protocol
 
 import httpx
@@ -13,6 +15,8 @@ from app.core.redis_client import get_redis
 logger = logging.getLogger(__name__)
 
 _DATA_URL_RE = re.compile(r"^data:image/[^;]+;base64,(.+)$", re.IGNORECASE | re.DOTALL)
+_FASHN_POLL_SECONDS = 2.0
+_FASHN_POLL_TIMEOUT = 120.0
 
 
 class TryOnProvider(Protocol):
@@ -26,6 +30,7 @@ class TryOnProvider(Protocol):
         region: str | None = None,
         sample_count: int = 1,
         instruction: str | None = None,
+        category: str | None = None,
     ) -> list[bytes]: ...
 
 
@@ -40,8 +45,132 @@ class StubTryOnProvider:
         region: str | None = None,
         sample_count: int = 1,
         instruction: str | None = None,
+        category: str | None = None,
     ) -> list[bytes]:
+        del region, instruction, category, product_images
         return [person_image for _ in range(sample_count)]
+
+
+def _bytes_to_data_uri(data: bytes, *, mime: str = "image/jpeg") -> str:
+    return f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+
+
+def fashn_category_from_role(role: str | None) -> str:
+    """Map Figura garment roles → FASHN category (or auto)."""
+    r = (role or "").strip().lower()
+    if r in {"bottom", "bottoms"}:
+        return "bottoms"
+    if r in {"one_piece", "one-piece", "onepiece"}:
+        return "one-pieces"
+    if r in {"base_top", "mid_top", "top", "tops", "outerwear"}:
+        return "tops"
+    return "auto"
+
+
+class FashnTryOnProvider:
+    """FASHN Virtual Try-On v1.6 — async run + status poll, no text prompts."""
+
+    name = "fashn"
+
+    async def generate(
+        self,
+        *,
+        person_image: bytes,
+        product_images: list[bytes],
+        region: str | None = None,
+        sample_count: int = 1,
+        instruction: str | None = None,
+        category: str | None = None,
+    ) -> list[bytes]:
+        del region, instruction  # unused — v1.6 has no prompt / region
+        settings = get_settings()
+        api_key = (settings.fashn_api_key or "").strip()
+        if not api_key:
+            raise RuntimeError("FASHN_API_KEY is required when TRYON_PROVIDER=fashn")
+
+        garments = [p for p in product_images if p]
+        if not garments:
+            raise RuntimeError("FASHN try-on requires at least one garment image")
+        garment = garments[0]  # one garment per call; worker chains outfits
+
+        base = (settings.fashn_api_base_url or "https://api.fashn.ai/v1").rstrip("/")
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "model_name": "tryon-v1.6",
+            "inputs": {
+                "model_image": _bytes_to_data_uri(person_image),
+                "garment_image": _bytes_to_data_uri(garment),
+                "category": category or "auto",
+                "garment_photo_type": "auto",
+                "segmentation_free": True,
+                "moderation_level": "permissive",
+                "mode": "balanced",
+                "num_samples": max(1, min(int(sample_count or 1), 4)),
+                "output_format": "jpeg",
+                "return_base64": True,
+            },
+        }
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            run = await client.post(f"{base}/run", headers=headers, json=payload)
+            if run.status_code >= 400:
+                logger.error(
+                    "FASHN run failed status=%s body=%s",
+                    run.status_code,
+                    run.text[:800],
+                )
+            run.raise_for_status()
+            run_data = run.json()
+            prediction_id = run_data.get("id")
+            if not prediction_id:
+                raise RuntimeError(f"FASHN run missing id: {run_data!r}")
+
+            deadline = time.monotonic() + _FASHN_POLL_TIMEOUT
+            while True:
+                if time.monotonic() > deadline:
+                    raise RuntimeError("FASHN try-on timed out waiting for result")
+                status_resp = await client.get(
+                    f"{base}/status/{prediction_id}", headers=headers
+                )
+                status_resp.raise_for_status()
+                status_data = status_resp.json()
+                state = str(status_data.get("status") or "")
+                if state == "completed":
+                    outputs = status_data.get("output") or []
+                    if not outputs:
+                        raise RuntimeError("FASHN completed with empty output")
+                    images: list[bytes] = []
+                    for item in outputs:
+                        decoded = await _resolve_fashn_output(item, client)
+                        if decoded:
+                            images.append(decoded)
+                    if not images:
+                        raise RuntimeError("FASHN output could not be decoded")
+                    return images
+                if state == "failed":
+                    err = status_data.get("error") or {}
+                    name = err.get("name") if isinstance(err, dict) else None
+                    msg = err.get("message") if isinstance(err, dict) else str(err)
+                    raise RuntimeError(
+                        f"FASHN try-on failed ({name or 'error'}): {msg or status_data}"
+                    )
+                if state not in {"starting", "in_queue", "processing", ""}:
+                    raise RuntimeError(f"FASHN unexpected status: {state}")
+                await asyncio.sleep(_FASHN_POLL_SECONDS)
+
+
+async def _resolve_fashn_output(item: Any, client: httpx.AsyncClient) -> bytes | None:
+    if not isinstance(item, str) or not item.strip():
+        return None
+    text = item.strip()
+    if text.startswith("http://") or text.startswith("https://"):
+        r = await client.get(text)
+        r.raise_for_status()
+        return r.content
+    return _decode_image_payload(text)
 
 
 class BriaTryOnProvider:
@@ -57,7 +186,9 @@ class BriaTryOnProvider:
         region: str | None = None,
         sample_count: int = 1,
         instruction: str | None = None,
+        category: str | None = None,
     ) -> list[bytes]:
+        del category  # FASHN-only
         settings = get_settings()
         token = (settings.bria_api_token or "").strip()
         if not token:
@@ -113,7 +244,9 @@ class VertexTryOnProvider:
         region: str | None = None,
         sample_count: int = 1,
         instruction: str | None = None,
+        category: str | None = None,
     ) -> list[bytes]:
+        del instruction, category  # unused on Vertex path
         settings = get_settings()
         region = region or settings.vertex_location_list[0]
         try:
@@ -168,16 +301,18 @@ def get_tryon_provider() -> TryOnProvider:
     settings = get_settings()
     if settings.tryon_stub:
         return StubTryOnProvider()
-    provider = (settings.tryon_provider or "bria").strip().lower()
+    provider = (settings.tryon_provider or "fashn").strip().lower()
+    if provider == "fashn":
+        return FashnTryOnProvider()
     if provider == "bria":
         return BriaTryOnProvider()
     if provider == "vertex":
         return VertexTryOnProvider()
-    raise RuntimeError(f"Unknown TRYON_PROVIDER={provider!r} (use bria|vertex)")
+    raise RuntimeError(f"Unknown TRYON_PROVIDER={provider!r} (use fashn|bria|vertex)")
 
 
 def prefers_one_shot(provider: TryOnProvider) -> bool:
-    """Bria bakeoff: send full outfit in one call instead of stacking edits."""
+    """Bria: send full outfit in one call. FASHN accepts one garment — chain instead."""
     return getattr(provider, "name", "") == "bria"
 
 
@@ -215,9 +350,10 @@ async def pick_region() -> str:
     locations = settings.vertex_location_list
     if not locations:
         return "bria"
-    # Bria is global; keep Redis load counters for Vertex compatibility.
-    if (settings.tryon_provider or "bria").strip().lower() == "bria" and not settings.tryon_stub:
-        return "bria"
+    # FASHN/Bria are global; keep Redis load counters for Vertex compatibility.
+    provider = (settings.tryon_provider or "fashn").strip().lower()
+    if provider in {"fashn", "bria"} and not settings.tryon_stub:
+        return provider
     redis = await get_redis()
     best = locations[0]
     best_load = 10**9

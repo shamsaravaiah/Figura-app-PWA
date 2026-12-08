@@ -85,9 +85,12 @@ class Settings(BaseSettings):
     )
     google_application_credentials: str = ""
     tryon_stub: bool = True
-    # bria (default when stub off) | vertex
-    tryon_provider: str = "bria"
+    # fashn (default when stub off) | bria | vertex
+    tryon_provider: str = "fashn"
     tryon_global_ceiling: int = 400
+
+    fashn_api_key: str = ""
+    fashn_api_base_url: str = "https://api.fashn.ai/v1"
 
     bria_api_token: str = ""
     bria_vto_endpoint: str = (
@@ -96,8 +99,10 @@ class Settings(BaseSettings):
     # B2 bakeoff setting: include short styling instruction
     bria_vto_use_instruction: bool = True
 
-    size_api_base_url: str = "https://your-size-api.example.com"
-    size_api_keys: str = "key1,key2,key3,key4,key5,key6,key7,key8,key9,key10"
+    size_api_base_url: str = (
+        "https://figura-size-api.icydune-449f5173.northeurope.azurecontainerapps.io"
+    )
+    size_api_keys: str = ""
     size_api_stub: bool = False
 
     # Products API (vendor catalog). Prefer these over deprecated catalog_source_url.

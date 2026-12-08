@@ -101,33 +101,52 @@ async def process_tryon_job(job_id: UUID) -> None:
             await session.commit()
 
             provider = tryon_provider.get_tryon_provider()
-            instruction = tryon_provider.build_bria_instruction(
-                garment_labels, roles=garment_roles
+            use_instruction = getattr(provider, "name", "") == "bria"
+            instruction = (
+                tryon_provider.build_bria_instruction(
+                    garment_labels, roles=garment_roles
+                )
+                if use_instruction
+                else None
             )
             current_person = person_bytes
             final_images: list[bytes] = []
 
-            # Bria: full outfit in one call (Method B). Vertex: optional chain.
+            # Bria: full outfit in one call. FASHN/Vertex: chain one garment at a time.
             if tryon_provider.prefers_one_shot(provider) or len(product_images) <= 1:
+                cat = (
+                    tryon_provider.fashn_category_from_role(garment_roles[0])
+                    if garment_roles
+                    else "auto"
+                )
                 final_images = await provider.generate(
                     person_image=current_person,
                     product_images=product_images or [current_person],
                     region=region,
                     sample_count=sample_count,
                     instruction=instruction,
+                    category=cat,
                 )
             else:
                 for idx, product in enumerate(product_images):
                     sc = sample_count if idx == len(product_images) - 1 else 1
                     step_labels = garment_labels[idx : idx + 1]
                     step_roles = garment_roles[idx : idx + 1]
+                    step_instruction = (
+                        tryon_provider.build_bria_instruction(
+                            step_labels, roles=step_roles
+                        )
+                        if use_instruction
+                        else None
+                    )
                     outs = await provider.generate(
                         person_image=current_person,
                         product_images=[product],
                         region=region,
                         sample_count=sc,
-                        instruction=tryon_provider.build_bria_instruction(
-                            step_labels, roles=step_roles
+                        instruction=step_instruction,
+                        category=tryon_provider.fashn_category_from_role(
+                            step_roles[0] if step_roles else None
                         ),
                     )
                     current_person = outs[0] if outs else current_person

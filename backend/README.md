@@ -33,7 +33,7 @@ Or: `make up && make migrate && make api` / `make worker`.
 
 - Email OTP: set `OTP_STUB=true` (default). Codes are logged by the API.  
 - Google: real JWKS verify when `GOOGLE_OAUTH_CLIENT_ID` is set; in debug you can also send `id_token` as `stub:you@example.com:google-sub-123`.  
-- AI / Size / Try-on: `OPENAI_STUB`, `SIZE_API_STUB` default true. Try-on uses Bria when `TRYON_STUB=false` + `BRIA_API_TOKEN` (`TRYON_PROVIDER=bria`).
+- AI / Size / Try-on: `OPENAI_STUB` may default true; `SIZE_API_STUB` defaults false (needs `SIZE_API_KEYS`). Try-on uses FASHN when `TRYON_STUB=false` + `FASHN_API_KEY` (`TRYON_PROVIDER=fashn`).
 
 ## Layout
 
