@@ -140,3 +140,21 @@ async def test_open_circuit_is_unavailable(monkeypatch):
     with pytest.raises(SizeApiError) as exc:
         await size_api.measure("AAA", transport=_transport(lambda r: httpx.Response(200, json={})))
     assert exc.value.code == "unavailable"
+
+
+async def test_stub_mode_never_invents_a_body_or_a_size(monkeypatch):
+    """Stub mode (no real API) answers 'unavailable': the app says so instead of guessing."""
+    monkeypatch.setattr(size_api, "get_settings", lambda: SimpleNamespace(size_api_stub=True))
+    with pytest.raises(SizeApiError) as measured:
+        await size_api.measure("aGk=")
+    assert measured.value.code == "unavailable"
+    with pytest.raises(SizeApiError) as recommended:
+        await size_api.recommend(session_id="s", measurements=None, charts={"c": {"S": {}, "M": {}}})
+    assert recommended.value.code == "unavailable"
+
+
+def test_deploy_script_runs_the_real_size_api():
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[3] / "scripts" / "deploy_sweden.sh"
+    assert '"SIZE_API_STUB=false"' in script.read_text()

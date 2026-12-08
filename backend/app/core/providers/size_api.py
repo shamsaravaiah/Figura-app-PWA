@@ -29,16 +29,6 @@ RECOMMEND_TIMEOUT_S = 10.0
 # API error codes the callers act on; any other failure is "unavailable".
 _KNOWN_ERRORS = frozenset({"no_person_detected", "invalid_image", "image_too_large", "session_not_found"})
 
-_STUB_BODY = {
-    "height_cm": 176.0,
-    "chest_girth_cm": 98.0,
-    "waist_girth_cm": 82.0,
-    "hip_girth_cm": 100.0,
-    "shoulder_length_cm": 45.0,
-    "arm_length_cm": 62.0,
-    "leg_length_cm": 81.0,
-    "neck_girth_cm": 38.0,
-}
 
 
 class SizeApiError(Exception):
@@ -111,16 +101,18 @@ async def _post(
     raise _unavailable(path, f"HTTP {r.status_code} {error or ''}".strip())
 
 
+def _stubbed() -> SizeApiError:
+    """Stub mode has no model: answer 'unavailable', never an invented body or size (issue #5)."""
+    logger.warning("size API stub mode: no measurements and no sizes (set SIZE_API_STUB=false)")
+    return SizeApiError("unavailable")
+
+
 async def measure(
     image_b64: str, *, transport: httpx.AsyncBaseTransport | None = None
 ) -> dict[str, Any]:
     """Measure a full-body photo. The app never asks sex, so it sends "unknown"."""
     if get_settings().size_api_stub:
-        return {
-            "session_id": "stub-session",
-            "measurements": {k: {"mu": v, "sigma": 2.0} for k, v in _STUB_BODY.items()},
-            "low_confidence": False,
-        }
+        raise _stubbed()
     return await _post(
         "/measure", {"image_b64": image_b64, "sex": "unknown"}, MEASURE_TIMEOUT_S, transport
     )
@@ -135,15 +127,7 @@ async def recommend(
 ) -> dict[str, dict[str, Any]]:
     """Recommend a size per inline chart; returns ``results`` keyed by chart name."""
     if get_settings().size_api_stub:
-        out: dict[str, dict[str, Any]] = {}
-        for name, chart in charts.items():
-            first = next(iter(chart), None)
-            out[name] = {
-                "size": first,
-                "confidence": 0.8,
-                "sizes": {s: {"verdict": "good", "direction": None} for s in chart},
-            }
-        return out
+        raise _stubbed()
     body: dict[str, Any] = {"charts": charts}
     if session_id is not None:
         body["session_id"] = session_id
