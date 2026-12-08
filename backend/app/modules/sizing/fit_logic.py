@@ -130,7 +130,7 @@ def fit_payload(outcome: SizeOutcome, preference: str) -> dict[str, Any]:
         return {"recommended": None, "reason": outcome.reason}
     caution = None
     if outcome.verdict == "poor" and outcome.direction:
-        caution = f"It may still feel {outcome.direction}."
+        caution = f"Heads up: it may still feel {outcome.direction}."
     return {
         "recommended": outcome.size,
         "headline": f"We recommend {outcome.size}",

@@ -28,8 +28,8 @@ pytestmark = pytest.mark.skipif(
     reason="needs a migrated Postgres on localhost at DATABASE_URL",
 )
 
-NO_PERSON = "We couldn't see your whole body. Make sure your head and feet are in the photo."
-UNREADABLE = "We couldn't read this photo. Try another one."
+NO_PERSON = "We couldn't see all of you. Try a photo from head to toe."
+UNREADABLE = "We couldn't open this photo. Try another one."
 
 
 def _jpeg() -> bytes:

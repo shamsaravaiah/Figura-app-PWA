@@ -8,7 +8,7 @@ import { useFlows } from '../state/flows.jsx';
 import { readAndDownscale } from '../lib/image.js';
 import { photoApi } from '../api/index.js';
 
-const NOT_MEASURED = 'Photo saved, but we couldn’t measure it. Upload it again later.';
+const NOT_MEASURED = 'Your photo is saved. We couldn’t measure it just now — upload it again in a bit.';
 
 /**
  * Personal photo upload (spec §13). Same sheet from Try on (path B) and Create account (path A).
@@ -49,7 +49,7 @@ export default function PhotoSheet({ onClose, closing, isTop, mode = 'tryon', ga
       }
     } catch (err) {
       setPhase('rejected');
-      setReason(err?.message === 'unreadable' ? 'We couldn’t read this photo. Try another one.' : 'Upload failed. Check your connection and try again.');
+      setReason(err?.message === 'unreadable' ? 'We couldn’t open this photo. Try another one.' : 'Upload failed. Check your connection and try again.');
     }
   };
 

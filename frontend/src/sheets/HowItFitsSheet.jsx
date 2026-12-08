@@ -8,6 +8,16 @@ import { fitApi } from '../api/index.js';
 
 const PREFS = [['slim', 'Slim'], ['regular', 'Regular'], ['relaxed', 'Relaxed']];
 
+/** Why /fit has no size (issue #5): what the shopper reads, and whether a new photo fixes it. */
+const NO_SIZE = {
+  no_body: { title: 'Let’s find your size', detail: 'Add one full-body photo and we’ll do the rest.', upload: true },
+  no_body_photo: { title: 'We couldn’t size you yet', detail: 'Your photo didn’t give us your measurements. Try one head to toe.', upload: true },
+  photo_expired: { title: 'Time for a fresh photo', detail: 'Upload a new one and we’ll size you again.', upload: true },
+  no_chart: { title: 'No size chart yet', detail: 'We don’t have this item’s chart yet. The store’s size guide can help.' },
+  unavailable: { title: 'Sizing is taking a moment', detail: 'We can’t check your size right now. Try again in a minute.', retry: true },
+  not_clothing: { title: 'No size needed', detail: 'This one doesn’t come in sizes.' },
+};
+
 /** How it fits (spec §19) — nested sheet. No invented measurements, no fixed "M". */
 export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
   const { state, patch, setResult } = useStore();
@@ -22,15 +32,17 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
   const chosenInit = r?.sizes?.[productId]?.chosen || null;
   const [chosen, setChosen] = useState(chosenInit);
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let alive = true;
     setFit(null); setErr(false);
-    if (!state.measurements) { setFit({ recommended: null }); return; }
+    // Always ask: the backend knows why there is no size (no photo, no chart, not clothing…).
     fitApi.get({ product: p, measurements: state.measurements, preference: pref })
       .then(f => { if (alive) { setFit(f); setChosen(c => c || f.recommended); } })
       .catch(() => alive && setErr(true));
     return () => { alive = false; };
-  }, [p, pref, state.measurements]);
+  }, [p, pref, state.measurements, attempt]);
 
   if (!p) return null;
   const apply = () => {
@@ -41,11 +53,15 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
     onClose();
   };
   const mismatch = chosen && fit?.recommended && chosen !== fit.recommended;
+  const noSizes = fit?.reason === 'not_clothing';
+  const why = fit && !fit.recommended
+    ? NO_SIZE[fit.reason === 'no_body' && state.photo ? 'no_body_photo' : fit.reason] || NO_SIZE.unavailable
+    : null;
 
   return (
     <Sheet onClose={onClose} closing={closing} isTop={isTop} backdrop="nested" title={p.name} className="fit-sheet"
-      footer={<button className="btn btn--light btn--block" onClick={apply} disabled={!chosen}>{chosen ? `Use size ${chosen}` : 'Choose a size'}</button>}>
-      <div className="chip-row fit__sizes" role="radiogroup" aria-label="Size">
+      footer={noSizes ? null : <button className="btn btn--light btn--block" onClick={apply} disabled={!chosen}>{chosen ? `Use size ${chosen}` : 'Choose a size'}</button>}>
+      {!noSizes && <div className="chip-row fit__sizes" role="radiogroup" aria-label="Size">
         {p.sizes.map(s => {
           const isRec = s.label === fit?.recommended;
           return (
@@ -56,7 +72,7 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
             </button>
           );
         })}
-      </div>
+      </div>}
 
       <div className="accordion fit__pref">
         <button className="accordion__head" aria-expanded={prefOpen} onClick={() => setPrefOpen(o => !o)}>
@@ -73,20 +89,21 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
 
       <div className="fit__result" aria-live="polite">
         {err ? (
-          <p className="muted">We couldn’t get a size recommendation right now. <button className="link-btn" onClick={() => setPref(x => x)}>Try again</button></p>
+          <p className="muted">We couldn’t get a size recommendation right now. <button className="link-btn" onClick={() => setAttempt(a => a + 1)}>Try again</button></p>
         ) : !fit ? (
           <div className="row-gap"><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /><span className="muted">Finding your size…</span></div>
-        ) : !fit.recommended ? (
+        ) : why ? (
           <>
-            <p className="fit__headline fit__headline--plain">No size recommendation yet</p>
-            <p className="fit__detail">{state.photo ? 'We need your measurements for this. Add them in My profile.' : 'Upload a photo so we can map your measurements.'}</p>
-            {!state.photo && <button className="btn btn--glass btn--sm" onClick={() => ui.open('photo', { mode: 'update' })}>Upload photo</button>}
+            <p className="fit__headline fit__headline--plain">{why.title}</p>
+            <p className="fit__detail">{why.detail}</p>
+            {why.upload && <button className="btn btn--glass btn--sm" onClick={() => ui.open('photo', { mode: 'update' })}>Upload photo</button>}
+            {why.retry && <button className="link-btn" onClick={() => setAttempt(a => a + 1)}>Try again</button>}
           </>
         ) : (
           <>
             <p className="fit__headline"><Icon name="check" size={14} stroke={3} />{fit.headline}</p>
             <p className="fit__detail">{fit.detail}</p>
-            {fit.uncertainty && <p className="fit__warn"><Icon name="info" size={12} />{fit.uncertainty}</p>}
+            {fit.caution && <p className="fit__warn"><Icon name="info" size={12} />{fit.caution}</p>}
             {mismatch && <p className="fit__warn">Size {chosen} isn’t your recommended size — it may fit {p.sizes.findIndex(s => s.label === chosen) > p.sizes.findIndex(s => s.label === fit.recommended) ? 'looser' : 'tighter'}.</p>}
             <button className="link-btn fit__measure" onClick={() => { ui.closeAll(); navigate('/me/profile'); }}>See measurements <Icon name="chevronRight" size={11} /></button>
           </>

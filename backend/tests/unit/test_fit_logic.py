@@ -70,7 +70,7 @@ def test_outcome_success_and_poor_caution():
     assert payload["recommended"] == "L"
     assert payload["headline"] == "We recommend L"
     assert payload["detail"] == "Sized for your usual fit."
-    assert payload["caution"] == "It may still feel tight."
+    assert payload["caution"] == "Heads up: it may still feel tight."
     assert payload["verdict"] == "poor"
     assert payload["direction"] == "tight"
 

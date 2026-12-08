@@ -48,6 +48,7 @@ from app.modules.outfits.schemas import OutfitCreate, OutfitItemIn, OutfitPatch
 from app.modules.profile import service as profile_service
 from app.modules.profile.schemas import ProfilePatch
 from app.modules.sizing import service as sizing_service
+from app.modules.sizing.fit_logic import SizeOutcome, fit_payload
 from app.modules.stylist import service as stylist_service
 from app.modules.stylist.schemas import ConversationCreate
 from app.modules.tryon import service as tryon_service
@@ -71,8 +72,12 @@ async def _sizes_for_tryon(
     user_id: UUID,
     garment_refs: list[Any] | None,
 ) -> dict[str, Any]:
-    """Map try-on garment refs → { externalProductId: { recommended, confidence } }."""
+    """Map try-on garment refs → { externalProductId: { recommended, confidence } }.
+
+    Only products the size API gave a size for are included (issue #5)."""
     sizes: dict[str, Any] = {}
+    sized: list[sizing_service.SizedProduct] = []
+    external: dict[UUID, str] = {}
     for ref in garment_refs or []:
         item_id: UUID | None = None
         if isinstance(ref, dict):
@@ -91,22 +96,14 @@ async def _sizes_for_tryon(
         item = await catalog_repo.get_item(session, item_id)
         if item is None or not item.external_id:
             continue
-        recommended = "M"
-        confidence = 0.55
-        try:
-            rec = await sizing_service.recommend(
-                session,
-                user_id,
-                garment_ref=f"catalog:{item.id}",
-            )
-            recommended = getattr(rec, "size", None) or getattr(rec, "recommended_size", None) or recommended
-            confidence = float(getattr(rec, "confidence", confidence) or confidence)
-        except Exception:
-            logger.debug("tryon size recommend fallback", exc_info=True)
-        sizes[str(item.external_id)] = {
-            "recommended": recommended,
-            "confidence": confidence,
-        }
+        product = await sizing_service.sized_product(session, item.id)
+        if product is not None:
+            sized.append(product)
+            external[item.id] = str(item.external_id)
+    outcomes = await sizing_service.recommend_many(session, user_id, sized) if sized else {}
+    for pid, outcome in outcomes.items():
+        if outcome.size is not None:
+            sizes[external[pid]] = {"recommended": outcome.size, "confidence": outcome.confidence}
     return sizes
 
 
@@ -533,9 +530,9 @@ async def photos_upload_url(
     return payload
 
 
-_UNREADABLE_PHOTO = "We couldn't read this photo. Try another one."
+_UNREADABLE_PHOTO = "We couldn't open this photo. Try another one."
 _PHOTO_REJECTED = {
-    "no_person_detected": "We couldn't see your whole body. Make sure your head and feet are in the photo.",
+    "no_person_detected": "We couldn't see all of you. Try a photo from head to toe.",
     "invalid_image": _UNREADABLE_PHOTO,
     "image_too_large": _UNREADABLE_PHOTO,
 }
@@ -738,32 +735,14 @@ async def fit(
     if item is None:
         return _err(404, "Product not found", code="not_found")
 
-    # Prefer sizing service when authenticated; otherwise heuristic.
-    recommended = "M"
-    confidence = 0.55
-    if user is not None:
-        try:
-            rec = await sizing_service.recommend(
-                session,
-                user.id,
-                garment_ref=f"catalog:{item.id}",
-            )
-            recommended = getattr(rec, "size", None) or getattr(rec, "recommended_size", None) or recommended
-            confidence = float(getattr(rec, "confidence", confidence) or confidence)
-        except Exception:
-            logger.debug("sizing recommend fallback", exc_info=True)
-
-    pref_note = {
-        "slim": "Sized for a closer fit.",
-        "regular": "Sized for your usual fit.",
-        "relaxed": "Sized with a bit more room.",
-    }.get(preference, "Sized for your usual fit.")
-    return {
-        "recommended": recommended,
-        "headline": f"We recommend {recommended}",
-        "detail": pref_note,
-        "confidence": confidence,
-    }
+    # A size only from the size API; otherwise the reason there is none (issue #5).
+    if user is None:
+        return fit_payload(SizeOutcome(size=None, reason="no_body"), preference)
+    product = await sizing_service.sized_product(session, item.id)
+    if product is None:
+        return _err(404, "Product not found", code="not_found")
+    outcomes = await sizing_service.recommend_many(session, user.id, [product])
+    return fit_payload(outcomes[product.id], preference)
 
 
 # ------------------------------ Stylist ------------------------------
@@ -1132,23 +1111,16 @@ async def stylist(
     size_ask = _stylist_is_size_ask(user_text)
     own_ask = _stylist_is_own_ask(user_text)
 
-    # Deterministic size answer only when sizing service returns a real size.
-    # Otherwise fall through so the agent can use measurements from [User context].
+    # Deterministic size answer only when the size API returns a real size.
+    # Otherwise fall through: the agent's recommend_size tool returns the reason.
     if size_ask and focus_items:
         item = focus_items[0]
         product = product_from_item(item)
         recommended = None
         detail = None
-        try:
-            rec = await sizing_service.recommend(
-                session, user.id, garment_ref=f"catalog:{item.id}"
-            )
-            recommended = getattr(rec, "size", None) or getattr(
-                rec, "recommended_size", None
-            )
-            detail = getattr(rec, "rationale", None) or getattr(rec, "detail", None)
-        except Exception:
-            logger.debug("stylist size recommend failed", exc_info=True)
+        sized = await sizing_service.sized_product(session, item.id)
+        if sized is not None:
+            recommended = (await sizing_service.recommend_many(session, user.id, [sized]))[sized.id].size
         if recommended:
             fit = None
             if isinstance(client_state, dict):
@@ -1470,26 +1442,24 @@ async def me_get(
             if w.get("productId"):
                 focus_ids.add(str(w["productId"]))
         by_id = {str(p.get("id")): p for p in products}
-        for pid in list(focus_ids)[:24]:
+        wanted: dict[UUID, dict[str, Any]] = {}
+        sized_list: list[sizing_service.SizedProduct] = []
+        for pid in sorted(focus_ids):
             p = by_id.get(pid)
             if not p or p.get("yourSize"):
                 continue
             item = await _resolve_item(session, pid)
-            if item is None:
-                continue
-            try:
-                rec = await sizing_service.recommend(
-                    session, user.id, garment_ref=f"catalog:{item.id}"
-                )
-                size = getattr(rec, "size", None) or getattr(
-                    rec, "recommended_size", None
-                )
-                if size:
-                    p["yourSize"] = size
-            except Exception:
-                continue
+            sized = await sizing_service.sized_product(session, item.id) if item is not None else None
+            if sized is not None:
+                wanted[sized.id] = p
+                sized_list.append(sized)
+        # One API call for up to 20 products; a size only where the API gave one.
+        outcomes = await sizing_service.recommend_many(session, user.id, sized_list) if sized_list else {}
+        for sid, outcome in outcomes.items():
+            if outcome.size is not None:
+                wanted[sid]["yourSize"] = outcome.size
     except Exception:
-        logger.debug("yourSize enrichment skipped", exc_info=True)
+        logger.warning("yourSize enrichment failed", exc_info=True)
 
     measurements = extra.get("measurements") or {
         k: v
