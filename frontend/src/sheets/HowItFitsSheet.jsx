@@ -16,6 +16,9 @@ const NO_SIZE = {
   not_clothing: { title: 'No size needed', detail: 'This one doesn’t come in sizes.' },
 };
 
+/** Icon beside each verdict, so colour is never the only signal (issue #2). */
+const VERDICT_ICON = { good: 'check', close: 'info', poor: 'close' };
+
 /** How it fits (spec §19) — nested sheet. No invented measurements, no fixed "M". */
 export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
   const { state, setResult } = useStore();
@@ -29,6 +32,7 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
   const [chosen, setChosen] = useState(chosenInit);
 
   const [attempt, setAttempt] = useState(0);
+  const [showBars, setShowBars] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -47,7 +51,7 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
     }
     onClose();
   };
-  const mismatch = chosen && fit?.recommended && chosen !== fit.recommended;
+  const chosenFit = fit?.bySize?.[chosen] || null;
   const noSizes = fit?.reason === 'not_clothing';
   const why = fit && !fit.recommended
     ? NO_SIZE[fit.reason === 'no_body' && state.photo ? 'no_body_photo' : fit.reason] || NO_SIZE.unavailable
@@ -59,9 +63,10 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
       {!noSizes && <div className="chip-row fit__sizes" role="radiogroup" aria-label="Size">
         {p.sizes.map(s => {
           const isRec = s.label === fit?.recommended;
+          const tone = fit?.bySize?.[s.label]?.verdict;
           return (
             <button key={s.label} role="radio" aria-checked={chosen === s.label}
-              className={`chip chip--size ${isRec ? 'chip--success' : ''} ${chosen === s.label ? 'is-selected' : ''}`}
+              className={`chip chip--size ${tone ? `chip--${tone}` : ''} ${chosen === s.label ? 'is-selected' : ''}`}
               disabled={s.stock === 'out_of_stock'} onClick={() => setChosen(s.label)}>
               {s.label}{isRec && <Icon name="check" size={11} stroke={3} />}
             </button>
@@ -84,11 +89,43 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
           </>
         ) : (
           <>
-            <p className="fit__headline"><Icon name="check" size={14} stroke={3} />{fit.headline}</p>
-            <p className="fit__detail">{fit.detail}</p>
-            {fit.caution && <p className="fit__warn"><Icon name="info" size={12} />{fit.caution}</p>}
-            {mismatch && <p className="fit__warn">Size {chosen} isn’t your recommended size — it may fit {p.sizes.findIndex(s => s.label === chosen) > p.sizes.findIndex(s => s.label === fit.recommended) ? 'looser' : 'tighter'}.</p>}
-            <button className="link-btn fit__measure" onClick={() => { ui.closeAll(); navigate('/me/profile'); }}>See measurements <Icon name="chevronRight" size={11} /></button>
+            {chosenFit ? (
+              <>
+                <p className={`fit__headline fit__headline--${chosenFit.verdict || 'none'}`}>
+                  {VERDICT_ICON[chosenFit.verdict] && <Icon name={VERDICT_ICON[chosenFit.verdict]} size={14} stroke={3} />}
+                  {chosen} — {chosenFit.heading}
+                </p>
+                <p className="fit__detail">{chosenFit.reason}</p>
+              </>
+            ) : (
+              <>
+                <p className="fit__headline"><Icon name="check" size={14} stroke={3} />{fit.headline}</p>
+                <p className="fit__detail">{fit.detail}</p>
+              </>
+            )}
+            <div className="fit__more">
+              {chosenFit?.bars?.length ? (
+                <button className="link-btn fit__toggle" aria-expanded={showBars} onClick={() => setShowBars(v => !v)}>
+                  {showBars ? 'Hide measurements' : 'See measurements'} <Icon name={showBars ? 'chevronUp' : 'chevronDown'} size={11} />
+                </button>
+              ) : <span />}
+              {fit.fitLabel && <span className="fit__cut">{fit.fitLabel}</span>}
+            </div>
+            {showBars && chosenFit?.bars?.length > 0 && (
+              <div className="fit__bars">
+                <div className="fit__axis" aria-hidden="true"><span>← Tight</span><span>Loose →</span></div>
+                {chosenFit.bars.map(b => (
+                  <div key={b.label} className="fit__bar">
+                    <span className="fit__bar-label">{b.label}</span>
+                    <span className="fit__track" aria-hidden="true">
+                      <span className={`fit__fill fit__fill--${b.tone}`} style={{ width: `${Math.round(b.position * 100)}%` }} />
+                    </span>
+                    <span className={`fit__bar-text fit__bar-text--${b.tone}`}>{b.text}</span>
+                  </div>
+                ))}
+                <button className="link-btn fit__measure" onClick={() => { ui.closeAll(); navigate('/me/profile'); }}>Edit my measurements <Icon name="chevronRight" size={11} /></button>
+              </div>
+            )}
           </>
         )}
       </div>
