@@ -151,19 +151,22 @@ def _trim_sizes(sizes: Any) -> dict[str, Any] | None:
 def fit_payload(
     outcome: SizeOutcome, labels: list[str] | tuple[str, ...] = (), fit_label: str | None = None
 ) -> dict[str, Any]:
-    """The ``/fit`` response: a size with how every chip fits, or the reason there is none."""
+    """The ``/fit`` response: a size with how every chip fits, or the reason there is none.
+    Confidence stays internal (issue #2)."""
     if outcome.size is None:
         return {"recommended": None, "reason": outcome.reason}
     return {
         "recommended": outcome.size,
         "headline": f"We recommend {outcome.size}",
         "detail": SIZED_FROM_BODY,
-        "confidence": outcome.confidence,
-        "verdict": outcome.verdict,
-        "direction": outcome.direction,
         "bySize": size_fits(outcome.sizes, outcome.size, list(labels)),
         "fitLabel": fit_label,
     }
+
+
+def outcome_for_stylist(outcome: SizeOutcome) -> dict[str, Any]:
+    """What the stylist's recommend_size tool returns: no per-size blob, no confidence."""
+    return {"size": outcome.size, "reason": outcome.reason, "verdict": outcome.verdict, "direction": outcome.direction}
 
 
 def fit_label(tags: dict[str, Any] | None) -> str | None:
@@ -175,16 +178,20 @@ def fit_label(tags: dict[str, Any] | None) -> str | None:
 
 
 # ---- How every size fits (issue #2): the words, from the API's codes. ----------------
+#
+# The API grades every key of the chart, shoulders and height included. The verdict a
+# shopper reads is judged again here from the areas that get a bar, so a hidden key can
+# never drive a heading the bars contradict (review, 2026-12-08).
 
-# Bar label, the noun used in a sentence; in screen order. Shoulders are left out: the
+# Bar label, sentence noun, width or length; in screen order. Shoulders are left out: the
 # model's shoulder_length_cm is a length (~16 cm), so a width band would read "Too loose".
-_AREAS: dict[str, tuple[str, str]] = {
-    "chest_girth_cm": ("Chest", "chest"),
-    "waist_girth_cm": ("Waist", "waist"),
-    "hip_girth_cm": ("Hips", "hips"),
-    "neck_girth_cm": ("Neck", "neck"),
-    "arm_length_cm": ("Sleeve", "sleeves"),
-    "leg_length_cm": ("Inseam", "legs"),
+_AREAS: dict[str, tuple[str, str, str]] = {
+    "chest_girth_cm": ("Chest", "chest", "width"),
+    "waist_girth_cm": ("Waist", "waist", "width"),
+    "hip_girth_cm": ("Hips", "hips", "width"),
+    "neck_girth_cm": ("Neck", "neck", "width"),
+    "arm_length_cm": ("Sleeve", "sleeves", "length"),
+    "leg_length_cm": ("Inseam", "legs", "length"),
 }
 _STATUS_TEXT = {
     "in": "Perfect",
@@ -218,6 +225,7 @@ _NOT_JUDGED = {
     "reason": "We have no measurements for this size.",
     "bars": [],
 }
+_OUR_PICK = {"verdict": None, "heading": "Our pick for you", "reason": "Based on your measurements.", "bars": []}
 
 
 def size_fits(sizes: dict[str, Any] | None, recommended: str, labels: list[str]) -> dict[str, dict[str, Any]]:
@@ -229,27 +237,35 @@ def size_fits(sizes: dict[str, Any] | None, recommended: str, labels: list[str])
         return {}
     out: dict[str, dict[str, Any]] = {}
     for label in labels:
-        cell = sizes.get(label)
-        areas = [(k, v) for k, v in (cell or {}).get("fit", {}).items() if k in _AREAS]
-        verdict = (cell or {}).get("verdict")
-        if not areas or verdict not in ("good", "close", "poor"):
-            out[label] = dict(_NOT_JUDGED)
+        fit = (sizes.get(label) or {}).get("fit") or {}
+        shown = [(k, fit[k]) for k in _AREAS if k in fit and fit[k].get("status") in _STATUS_TEXT]
+        if not shown:
+            out[label] = dict(_OUR_PICK if label == recommended else _NOT_JUDGED)
             continue
-        areas.sort(key=lambda kv: list(_AREAS).index(kv[0]))
-        direction = cell.get("direction")
+        verdict, direction = _judge(shown)
         out[label] = {
             "verdict": verdict,
             "heading": _heading(verdict, direction, label == recommended),
-            "reason": _reason(verdict, direction, areas, _steps(labels, label, recommended)),
-            "bars": [_bar(k, v) for k, v in areas],
+            "reason": _reason(verdict, direction, shown, _steps(labels, label, recommended)),
+            "bars": [_bar(k, v) for k, v in shown],
         }
     return out
+
+
+def _judge(shown: list[tuple[str, dict[str, Any]]]) -> tuple[str, str | None]:
+    """Verdict and direction from the shown areas only, by the API's own rules."""
+    off = [(k, v) for k, v in shown if v["status"] != "in"]
+    if not off:
+        return "good", None
+    verdict = "poor" if any(v["status"].startswith("too_") for _, v in off) else "close"
+    worst = max(off, key=lambda kv: kv[1]["z"])  # first wins a tie: widths come first
+    return verdict, worst[1]["status"].rsplit("_", 1)[-1]
 
 
 def _heading(verdict: str, direction: str | None, is_recommended: bool) -> str:
     if verdict == "good":
         return "Your recommended size" if is_recommended else "Also a good fit"
-    return _HEADING.get((verdict, direction or ""), "Not quite your size")
+    return _HEADING[(verdict, direction or "")]
 
 
 def _steps(labels: list[str], label: str, recommended: str) -> int | None:
@@ -258,7 +274,7 @@ def _steps(labels: list[str], label: str, recommended: str) -> int | None:
     return labels.index(label) - labels.index(recommended)
 
 
-def _reason(verdict: str, direction: str | None, areas: list[tuple[str, dict[str, Any]]], steps: int | None) -> str:
+def _reason(verdict: str, direction: str | None, shown: list[tuple[str, dict[str, Any]]], steps: int | None) -> str:
     lines: list[str] = []
     if steps == 0 and verdict != "good":
         lines.append("Our best match for you.")
@@ -267,13 +283,12 @@ def _reason(verdict: str, direction: str | None, areas: list[tuple[str, dict[str
         unit = "size" if abs(steps) == 1 else "sizes"
         lines.append(f"{count} {unit} {'above' if steps > 0 else 'below'} your recommendation.")
     if verdict == "good":
-        names = [_AREAS[k][1] for k, _ in areas]
+        names = [_AREAS[k][1] for k, _ in shown]
         lines.append(("Comfortable room across the {}." if steps == 0 else "Comfortable across the {} too.").format(_join(names)))
     else:
-        side = [k for k, v in areas if direction and str(v.get("status", "")).endswith(direction)]
-        off = side or [k for k, v in areas if v.get("status") != "in"]
-        template = _AREA_LINE.get((verdict, direction or ""), "It may not fit well in the {}.")
-        lines.append(template.format(_join([_AREAS[k][1] for k in off])))
+        wanted = f"too_{direction}" if verdict == "poor" else f"a_little_{direction}"
+        names = [_AREAS[k][1] for k, v in shown if v["status"] == wanted]
+        lines.append(_AREA_LINE[(verdict, direction or "")].format(_join(names)))
     return " ".join(lines)
 
 
@@ -282,12 +297,16 @@ def _join(names: list[str]) -> str:
 
 
 def _bar(key: str, cell: dict[str, Any]) -> dict[str, Any]:
-    status = str(cell.get("status") or "in")
-    z = min(float(cell.get("z") or 0.0), 3.0)
+    """Position by label first: "a little" 0.60-0.75 and "too" 0.80-0.95 from the centre,
+    so a long bar always means a bigger problem; z only places it inside its range."""
+    status, z = cell["status"], cell["z"]
     if status == "in":
         tone, position = "good", 0.5
+    elif status.startswith("too_"):
+        tone, offset = "poor", 0.30 + 0.15 * min(max(z - 2.0, 0.0), 3.0) / 3.0
     else:
-        tone = "poor" if status.startswith("too_") else "close"
-        offset = 0.1 + 0.35 * z / 3.0
+        tone, offset = "close", 0.10 + 0.15 * min(z, 2.0) / 2.0
+    if status != "in":
         position = round(0.5 - offset if status.endswith(_LEFT) else 0.5 + offset, 2)
-    return {"label": _AREAS[key][0], "text": _STATUS_TEXT.get(status, "Perfect"), "tone": tone, "position": position}
+    label, _, kind = _AREAS[key]
+    return {"label": label, "kind": kind, "text": _STATUS_TEXT[status], "tone": tone, "position": position}

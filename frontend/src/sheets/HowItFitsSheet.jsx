@@ -19,6 +19,13 @@ const NO_SIZE = {
 /** Icon beside each verdict, so colour is never the only signal (issue #2). */
 const VERDICT_ICON = { good: 'check', close: 'info', poor: 'close' };
 
+/** Ends of the bar axis: widths run tight to loose, lengths short to long. */
+const axisEnds = bars => {
+  const kinds = new Set(bars.map(b => b.kind));
+  if (kinds.size > 1) return ['Smaller', 'Bigger'];
+  return kinds.has('length') ? ['Short', 'Long'] : ['Tight', 'Loose'];
+};
+
 /** How it fits (spec §19) — nested sheet. No invented measurements, no fixed "M". */
 export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
   const { state, setResult } = useStore();
@@ -66,15 +73,16 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
           const tone = fit?.bySize?.[s.label]?.verdict;
           return (
             <button key={s.label} role="radio" aria-checked={chosen === s.label}
+              aria-label={isRec ? `${s.label}, recommended` : undefined}
               className={`chip chip--size ${tone ? `chip--${tone}` : ''} ${chosen === s.label ? 'is-selected' : ''}`}
               disabled={s.stock === 'out_of_stock'} onClick={() => setChosen(s.label)}>
-              {s.label}{isRec && <Icon name="check" size={11} stroke={3} />}
+              {s.label}{isRec && <span aria-hidden="true"><Icon name="check" size={11} stroke={3} /></span>}
             </button>
           );
         })}
       </div>}
 
-      <div className="fit__result" aria-live="polite">
+      <div className="fit__result" aria-live={chosenFit ? undefined : 'polite'}>
         {err ? (
           <p className="muted">We can’t size this right now. Give it a minute, then <button className="link-btn" onClick={() => setAttempt(a => a + 1)}>try again</button>.</p>
         ) : !fit ? (
@@ -90,13 +98,13 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
         ) : (
           <>
             {chosenFit ? (
-              <>
+              <div aria-live="polite">
                 <p className={`fit__headline fit__headline--${chosenFit.verdict || 'none'}`}>
                   {VERDICT_ICON[chosenFit.verdict] && <Icon name={VERDICT_ICON[chosenFit.verdict]} size={14} stroke={3} />}
                   {chosen} — {chosenFit.heading}
                 </p>
                 <p className="fit__detail">{chosenFit.reason}</p>
-              </>
+              </div>
             ) : (
               <>
                 <p className="fit__headline"><Icon name="check" size={14} stroke={3} />{fit.headline}</p>
@@ -105,15 +113,15 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
             )}
             <div className="fit__more">
               {chosenFit?.bars?.length ? (
-                <button className="link-btn fit__toggle" aria-expanded={showBars} onClick={() => setShowBars(v => !v)}>
+                <button className="link-btn fit__toggle" aria-expanded={showBars} aria-controls="fit-bars" onClick={() => setShowBars(v => !v)}>
                   {showBars ? 'Hide measurements' : 'See measurements'} <Icon name={showBars ? 'chevronUp' : 'chevronDown'} size={11} />
                 </button>
-              ) : <span />}
+              ) : null}
               {fit.fitLabel && <span className="fit__cut">{fit.fitLabel}</span>}
             </div>
             {showBars && chosenFit?.bars?.length > 0 && (
-              <div className="fit__bars">
-                <div className="fit__axis" aria-hidden="true"><span>← Tight</span><span>Loose →</span></div>
+              <div className="fit__bars" id="fit-bars">
+                <div className="fit__bar fit__axis" aria-hidden="true"><span /><span className="fit__axis-ends"><span>← {axisEnds(chosenFit.bars)[0]}</span><span>{axisEnds(chosenFit.bars)[1]} →</span></span><span /></div>
                 {chosenFit.bars.map(b => (
                   <div key={b.label} className="fit__bar">
                     <span className="fit__bar-label">{b.label}</span>
@@ -123,9 +131,9 @@ export default function HowItFitsSheet({ onClose, closing, isTop, productId }) {
                     <span className={`fit__bar-text fit__bar-text--${b.tone}`}>{b.text}</span>
                   </div>
                 ))}
-                <button className="link-btn fit__measure" onClick={() => { ui.closeAll(); navigate('/me/profile'); }}>Edit my measurements <Icon name="chevronRight" size={11} /></button>
               </div>
             )}
+            <button className="link-btn fit__measure" onClick={() => { ui.closeAll(); navigate('/me/profile'); }}>Edit my measurements <Icon name="chevronRight" size={11} /></button>
           </>
         )}
       </div>

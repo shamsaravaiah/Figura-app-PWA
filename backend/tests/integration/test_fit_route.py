@@ -113,7 +113,7 @@ async def test_fit_returns_api_size(ctx):
     out = await _fit(ctx["client"], await _item())
     assert out["recommended"] == "L"
     assert out["headline"] == "We recommend L"
-    assert out["verdict"] == "good"
+    assert out["bySize"]["L"]["verdict"] == "good"
 
 
 async def test_fit_shows_every_size_and_the_cut(ctx):

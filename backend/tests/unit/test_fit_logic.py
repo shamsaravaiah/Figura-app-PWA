@@ -208,3 +208,69 @@ def test_payload_has_every_size():
                                         ({}, None), (None, None), ({"fit": ""}, None)])
 def test_fit_label_from_tags(tags, label):
     assert fl.fit_label(tags) == label
+
+
+# ---- Review findings (2026-12-08): judge only what the shopper sees ------------------
+
+def _one(fit, verdict="poor", direction="loose", label="L", recommended="L", labels=("L",)):
+    sizes = fl.outcome_from_result({"size": recommended, "sizes": {label: {
+        "verdict": verdict, "direction": direction, "fit": fit}}}).sizes
+    return fl.size_fits(sizes, recommended, list(labels))[label]
+
+
+def test_hidden_shoulder_does_not_crash_or_drive_the_verdict():
+    # The API grades shoulders too; a photo's ~16 cm shoulder reads far too loose on every size.
+    out = _one({"chest_girth_cm": _cell("in"), "shoulder_length_cm": _cell("too_loose", 19.0)})
+    assert out["verdict"] == "good"
+    assert out["heading"] == "Your recommended size"
+    assert [b["label"] for b in out["bars"]] == ["Chest"]
+
+
+def test_direction_comes_from_the_shown_areas():
+    out = _one({"chest_girth_cm": _cell("a_little_tight", 0.5), "shoulder_length_cm": _cell("a_little_loose", 1.5)},
+               verdict="close", direction="loose", label="M", labels=("M", "L"))
+    assert out["heading"] == "A little snug"
+    assert out["reason"] == "One size below your recommendation. Expect a snug feel across the chest."
+
+
+def test_poor_names_only_the_areas_that_are_too_far():
+    out = _one({"chest_girth_cm": _cell("too_tight", 2.5), "waist_girth_cm": _cell("a_little_tight", 0.5),
+                "hip_girth_cm": _cell("a_little_loose", 0.5)}, direction="tight")
+    assert out["heading"] == "Way too tight"
+    assert out["reason"] == "Our best match for you. Very restrictive across the chest."
+
+
+def test_recommended_with_no_shown_area_is_still_our_pick():
+    out = _one({"height_cm": _cell("in"), "shoulder_length_cm": _cell("too_loose", 9.0)})
+    assert out == {"verdict": None, "heading": "Our pick for you",
+                   "reason": "Based on your measurements.", "bars": []}
+
+
+def test_unknown_status_is_not_shown_as_perfect():
+    out = _one({"chest_girth_cm": _cell("tight", 1.0), "waist_girth_cm": _cell("in")}, verdict="close")
+    assert [b["label"] for b in out["bars"]] == ["Waist"]
+
+
+def test_bar_position_follows_the_label_not_only_z():
+    little = _one({"chest_girth_cm": _cell("a_little_loose", 2.0)}, verdict="close")["bars"][0]["position"]
+    too = _one({"chest_girth_cm": _cell("too_loose", 2.1)})["bars"][0]["position"]
+    assert 0.6 <= little <= 0.75 and 0.8 <= too <= 0.95
+    tight = _one({"chest_girth_cm": _cell("too_tight", 9.0)}, direction="tight")["bars"][0]["position"]
+    assert 0.05 <= tight <= 0.2
+
+
+def test_bars_say_width_or_length():
+    out = _one({"chest_girth_cm": _cell("in"), "arm_length_cm": _cell("a_little_short", 0.5)},
+               verdict="close", direction="short")
+    assert [(b["label"], b["kind"]) for b in out["bars"]] == [("Chest", "width"), ("Sleeve", "length")]
+
+
+def test_payload_keeps_confidence_internal():
+    payload = fl.fit_payload(fl.outcome_from_result({"size": "L", "confidence": 0.7, "sizes": API_SIZES}), LABELS)
+    assert "confidence" not in payload
+
+
+def test_stylist_view_has_no_per_size_blob():
+    out = fl.outcome_from_result({"size": "L", "confidence": 0.7, "sizes": API_SIZES})
+    view = fl.outcome_for_stylist(out)
+    assert view == {"size": "L", "reason": None, "verdict": "good", "direction": None}
