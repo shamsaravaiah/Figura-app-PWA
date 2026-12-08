@@ -22,7 +22,11 @@ PROFILE_TO_API: dict[str, str] = {
     "inseam": "leg_length_cm",
     "neck": "neck_girth_cm",
 }
-_API_TO_PROFILE = {v: k for k, v in PROFILE_TO_API.items()}
+# The live model's shoulder_length_cm is ~16 cm (neck to shoulder point), while My profile's
+# "Shoulders" is a 30-70 cm width: never copy it from a photo. A typed width is still sent.
+# Drop this exclusion once tailor-swift's shoulder_length_cm means width, as its docs say.
+_NOT_FROM_PHOTO = {"shoulder_length_cm"}
+_API_TO_PROFILE = {v: k for k, v in PROFILE_TO_API.items() if v not in _NOT_FROM_PHOTO}
 
 # Catalog categories that carry no sizes (bags, accessories, ...).
 NOT_CLOTHING: frozenset[str] = frozenset({"Hem"})

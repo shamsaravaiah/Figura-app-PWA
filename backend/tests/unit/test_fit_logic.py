@@ -94,3 +94,14 @@ def test_payload_non_success_has_no_size(reason):
 
 def test_default_labels():
     assert fl.DEFAULT_SIZE_LABELS == ("S", "M", "L")
+
+
+def test_photo_shoulder_is_not_shown_as_shoulder_width():
+    """The model's shoulder_length_cm is ~16 cm (neck to shoulder point), not the 30-70 cm
+    width My profile shows and validates: copying it blocked every profile save."""
+    out = fl.profile_from_api({"shoulder_length_cm": {"mu": 16.4, "sigma": 1}, "chest_girth_cm": {"mu": 93, "sigma": 9}})
+    assert out == {"chest": 93}
+
+
+def test_typed_shoulder_width_is_still_sent():
+    assert fl.typed_from_profile({"shoulders": 45}, {"shoulders": True}) == {"shoulder_length_cm": 45.0}
