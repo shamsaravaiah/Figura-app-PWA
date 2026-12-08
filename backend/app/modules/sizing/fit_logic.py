@@ -57,6 +57,8 @@ class SizeOutcome:
     confidence: float | None = None
     verdict: str | None = None
     direction: str | None = None
+    # Every size of the chart, trimmed: {label: {verdict, direction, fit: {key: {status, z}}}}.
+    sizes: dict[str, Any] | None = None
 
 
 def profile_from_api(measurements: dict[str, dict[str, Any]]) -> dict[str, int]:
@@ -122,16 +124,36 @@ def outcome_from_result(result: dict[str, Any]) -> SizeOutcome:
         confidence=result.get("confidence"),
         verdict=fit.get("verdict"),
         direction=fit.get("direction"),
+        sizes=_trim_sizes(result.get("sizes")),
     )
 
 
-def fit_payload(outcome: SizeOutcome) -> dict[str, Any]:
-    """The ``/fit`` response: a size with its notes, or the reason there is none."""
+def _trim_sizes(sizes: Any) -> dict[str, Any] | None:
+    if not isinstance(sizes, dict):
+        return None
+    out: dict[str, Any] = {}
+    for label, cell in sizes.items():
+        if not isinstance(cell, dict):
+            continue
+        fit = cell.get("fit") if isinstance(cell.get("fit"), dict) else {}
+        out[label] = {
+            "verdict": cell.get("verdict"),
+            "direction": cell.get("direction"),
+            "fit": {
+                k: {"status": v.get("status"), "z": float(v.get("z") or 0.0)}
+                for k, v in fit.items()
+                if isinstance(v, dict)
+            },
+        }
+    return out
+
+
+def fit_payload(
+    outcome: SizeOutcome, labels: list[str] | tuple[str, ...] = (), fit_label: str | None = None
+) -> dict[str, Any]:
+    """The ``/fit`` response: a size with how every chip fits, or the reason there is none."""
     if outcome.size is None:
         return {"recommended": None, "reason": outcome.reason}
-    caution = None
-    if outcome.verdict == "poor" and outcome.direction:
-        caution = f"Heads up: it may still feel {outcome.direction}."
     return {
         "recommended": outcome.size,
         "headline": f"We recommend {outcome.size}",
@@ -139,5 +161,133 @@ def fit_payload(outcome: SizeOutcome) -> dict[str, Any]:
         "confidence": outcome.confidence,
         "verdict": outcome.verdict,
         "direction": outcome.direction,
-        "caution": caution,
+        "bySize": size_fits(outcome.sizes, outcome.size, list(labels)),
+        "fitLabel": fit_label,
     }
+
+
+def fit_label(tags: dict[str, Any] | None) -> str | None:
+    """The garment's cut from its catalog tags, for the pill: ``regular`` -> "Regular fit"."""
+    cut = (tags or {}).get("fit")
+    if not isinstance(cut, str) or not cut.strip():
+        return None
+    return f"{cut.strip().capitalize()} fit"
+
+
+# ---- How every size fits (issue #2): the words, from the API's codes. ----------------
+
+# Bar label, the noun used in a sentence; in screen order. Shoulders are left out: the
+# model's shoulder_length_cm is a length (~16 cm), so a width band would read "Too loose".
+_AREAS: dict[str, tuple[str, str]] = {
+    "chest_girth_cm": ("Chest", "chest"),
+    "waist_girth_cm": ("Waist", "waist"),
+    "hip_girth_cm": ("Hips", "hips"),
+    "neck_girth_cm": ("Neck", "neck"),
+    "arm_length_cm": ("Sleeve", "sleeves"),
+    "leg_length_cm": ("Inseam", "legs"),
+}
+_STATUS_TEXT = {
+    "in": "Perfect",
+    "a_little_tight": "A little tight", "too_tight": "Too tight",
+    "a_little_loose": "A little loose", "too_loose": "Too loose",
+    "a_little_short": "A little short", "too_short": "Too short",
+    "a_little_long": "A little long", "too_long": "Too long",
+}
+# Tight and short sit left of the centre tick, loose and long right of it.
+_LEFT = ("tight", "short")
+_HEADING = {
+    ("close", "tight"): "A little snug", ("close", "loose"): "A little roomy",
+    ("close", "short"): "A little short", ("close", "long"): "A little long",
+    ("poor", "tight"): "Way too tight", ("poor", "loose"): "Way too loose",
+    ("poor", "short"): "Way too short", ("poor", "long"): "Way too long",
+}
+_AREA_LINE = {
+    ("close", "tight"): "Expect a snug feel across the {}.",
+    ("close", "loose"): "Expect a little extra room through the {}.",
+    ("close", "short"): "It may run a little short in the {}.",
+    ("close", "long"): "It may run a little long in the {}.",
+    ("poor", "tight"): "Very restrictive across the {}.",
+    ("poor", "loose"): "Much too big through the {}.",
+    ("poor", "short"): "Much too short in the {}.",
+    ("poor", "long"): "Much too long in the {}.",
+}
+_STEPS = {1: "One", 2: "Two", 3: "Three"}
+_NOT_JUDGED = {
+    "verdict": None,
+    "heading": "We can’t judge this size",
+    "reason": "We have no measurements for this size.",
+    "bars": [],
+}
+
+
+def size_fits(sizes: dict[str, Any] | None, recommended: str, labels: list[str]) -> dict[str, dict[str, Any]]:
+    """For each size chip, in chip order: verdict, heading, reason and one bar per area.
+
+    ``sizes`` is ``SizeOutcome.sizes``; None (an outcome cached before issue #2) gives {}.
+    """
+    if not sizes:
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for label in labels:
+        cell = sizes.get(label)
+        areas = [(k, v) for k, v in (cell or {}).get("fit", {}).items() if k in _AREAS]
+        verdict = (cell or {}).get("verdict")
+        if not areas or verdict not in ("good", "close", "poor"):
+            out[label] = dict(_NOT_JUDGED)
+            continue
+        areas.sort(key=lambda kv: list(_AREAS).index(kv[0]))
+        direction = cell.get("direction")
+        out[label] = {
+            "verdict": verdict,
+            "heading": _heading(verdict, direction, label == recommended),
+            "reason": _reason(verdict, direction, areas, _steps(labels, label, recommended)),
+            "bars": [_bar(k, v) for k, v in areas],
+        }
+    return out
+
+
+def _heading(verdict: str, direction: str | None, is_recommended: bool) -> str:
+    if verdict == "good":
+        return "Your recommended size" if is_recommended else "Also a good fit"
+    return _HEADING.get((verdict, direction or ""), "Not quite your size")
+
+
+def _steps(labels: list[str], label: str, recommended: str) -> int | None:
+    if recommended not in labels:
+        return None
+    return labels.index(label) - labels.index(recommended)
+
+
+def _reason(verdict: str, direction: str | None, areas: list[tuple[str, dict[str, Any]]], steps: int | None) -> str:
+    lines: list[str] = []
+    if steps == 0 and verdict != "good":
+        lines.append("Your closest size here.")
+    elif steps:
+        count = _STEPS.get(abs(steps), str(abs(steps)))
+        unit = "size" if abs(steps) == 1 else "sizes"
+        lines.append(f"{count} {unit} {'above' if steps > 0 else 'below'} your recommendation.")
+    if verdict == "good":
+        names = [_AREAS[k][1] for k, _ in areas]
+        lines.append(("Comfortable room across the {}." if steps == 0 else "Comfortable across the {} too.").format(_join(names)))
+    else:
+        side = [k for k, v in areas if direction and str(v.get("status", "")).endswith(direction)]
+        off = side or [k for k, v in areas if v.get("status") != "in"]
+        template = _AREA_LINE.get((verdict, direction or ""), "It may not fit well in the {}.")
+        lines.append(template.format(_join([_AREAS[k][1] for k in off])))
+    return " ".join(lines)
+
+
+def _join(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _bar(key: str, cell: dict[str, Any]) -> dict[str, Any]:
+    status = str(cell.get("status") or "in")
+    z = min(float(cell.get("z") or 0.0), 3.0)
+    if status == "in":
+        tone, position = "good", 0.5
+    else:
+        tone = "poor" if status.startswith("too_") else "close"
+        offset = 0.1 + 0.35 * z / 3.0
+        position = round(0.5 - offset if status.endswith(_LEFT) else 0.5 + offset, 2)
+    return {"label": _AREAS[key][0], "text": _STATUS_TEXT.get(status, "Perfect"), "tone": tone, "position": position}
