@@ -1,0 +1,92 @@
+name: Deploy
+
+# Runs after CI passes on main. A separate workflow, so that CI's
+# cancel-in-progress can never stop a deploy halfway.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write   # OIDC login to Azure, no password
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+env:
+  RG: figura-dev-rg
+  ACR: figacr2f45e2a0
+  API_APP: figura-dev-api
+  WORKER_APP: figura-dev-worker
+  MIGRATE_JOB: figura-dev-migrate
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build the image, tagged with the commit
+        id: image
+        run: |
+          SHA="${{ github.event.workflow_run.head_sha }}"
+          az acr build -r "$ACR" -g "$RG" -t "figura-app:$SHA" -f backend/Dockerfile.azure .
+          echo "ref=$(az acr show -n "$ACR" --query loginServer -o tsv)/figura-app:$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Remember the running image (for rollback)
+        id: previous
+        run: echo "ref=$(az containerapp show -g "$RG" -n "$API_APP" --query 'properties.template.containers[0].image' -o tsv)" >> "$GITHUB_OUTPUT"
+
+      - name: Migrate (alembic only, no catalog re-seed)
+        run: |
+          az containerapp job update -g "$RG" -n "$MIGRATE_JOB" \
+            --image "${{ steps.image.outputs.ref }}" \
+            --command "/bin/sh" --args "-c" "alembic upgrade head" -o none
+          EXEC="$(az containerapp job start -g "$RG" -n "$MIGRATE_JOB" --query name -o tsv)"
+          for _ in $(seq 1 60); do
+            STATUS="$(az containerapp job execution show -g "$RG" -n "$MIGRATE_JOB" --job-execution-name "$EXEC" --query properties.status -o tsv)"
+            echo "migration $EXEC: $STATUS"
+            case "$STATUS" in
+              Succeeded) exit 0 ;;
+              Failed|Stopped|Degraded) echo "::error::Migration $STATUS. API and worker keep their current image."; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Migration still running after 10 minutes. API and worker keep their current image."
+          exit 1
+
+      - name: Update the API
+        run: az containerapp update -g "$RG" -n "$API_APP" --image "${{ steps.image.outputs.ref }}" -o none
+
+      - name: Check the API and the home page
+        id: check
+        run: |
+          FQDN="$(az containerapp show -g "$RG" -n "$API_APP" --query properties.configuration.ingress.fqdn -o tsv)"
+          for _ in $(seq 1 30); do
+            if curl -fsS "https://$FQDN/health" >/dev/null && curl -fsS "https://myfigura.app/" >/dev/null; then
+              echo "healthy"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::/health or the home page did not answer within 5 minutes."
+          exit 1
+
+      - name: Roll the API back
+        if: failure() && steps.check.outcome == 'failure'
+        run: az containerapp update -g "$RG" -n "$API_APP" --image "${{ steps.previous.outputs.ref }}" -o none
+
+      - name: Update the worker
+        run: az containerapp update -g "$RG" -n "$WORKER_APP" --image "${{ steps.image.outputs.ref }}" -o none
