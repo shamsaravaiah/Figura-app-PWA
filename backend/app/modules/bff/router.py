@@ -48,7 +48,7 @@ from app.modules.outfits.schemas import OutfitCreate, OutfitItemIn, OutfitPatch
 from app.modules.profile import service as profile_service
 from app.modules.profile.schemas import ProfilePatch
 from app.modules.sizing import service as sizing_service
-from app.modules.sizing.fit_logic import SizeOutcome, fit_payload
+from app.modules.sizing.fit_logic import SizeOutcome, fit_label, fit_payload
 from app.modules.stylist import service as stylist_service
 from app.modules.stylist.schemas import ConversationCreate
 from app.modules.tryon import service as tryon_service
@@ -741,7 +741,7 @@ async def fit(
     if product is None:
         return _err(404, "Product not found", code="not_found")
     outcomes = await sizing_service.recommend_many(session, user.id, [product])
-    return fit_payload(outcomes[product.id])
+    return fit_payload(outcomes[product.id], product.size_labels, fit_label(item.tags))
 
 
 # ------------------------------ Stylist ------------------------------

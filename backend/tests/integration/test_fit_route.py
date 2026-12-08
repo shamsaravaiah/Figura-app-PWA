@@ -48,7 +48,11 @@ async def ctx(monkeypatch):
         answer = state["answer"]
         if isinstance(answer, Exception):
             raise answer
-        return {name: {"size": answer, "confidence": 0.8, "sizes": {answer: {"verdict": "good"}}} for name in charts}
+        fit = {"chest_girth_cm": {"band": [99, 106], "body": 102.0, "sigma": 2.0, "status": "in", "z": 0.0}}
+        return {
+            name: {"size": answer, "confidence": 0.8, "sizes": {answer: {"verdict": "good", "fit": fit}}}
+            for name in charts
+        }
 
     monkeypatch.setattr(size_api, "recommend", fake_recommend)
     from app.main import app
@@ -61,7 +65,7 @@ async def ctx(monkeypatch):
     await close_redis()
 
 
-async def _item(category: str = "Man", sizes=("S", "M", "L"), popularity: float = 0.0):
+async def _item(category: str = "Man", sizes=("S", "M", "L"), popularity: float = 0.0, tags=None):
     from app.core.db import SessionLocal
     from app.modules.catalog import repo as catalog_repo
 
@@ -76,6 +80,7 @@ async def _item(category: str = "Man", sizes=("S", "M", "L"), popularity: float 
                 "popularity": popularity,
                 "image_url": "https://img.test/shirt.jpg",
                 "status": "ready",
+                "tags": tags,
             },
         )
         await s.commit()
@@ -108,7 +113,18 @@ async def test_fit_returns_api_size(ctx):
     out = await _fit(ctx["client"], await _item())
     assert out["recommended"] == "L"
     assert out["headline"] == "We recommend L"
-    assert out["verdict"] == "good"
+    assert out["bySize"]["L"]["verdict"] == "good"
+
+
+async def test_fit_shows_every_size_and_the_cut(ctx):
+    await _measured(ctx["user_id"])
+    ctx["state"]["answer"] = "L"
+    out = await _fit(ctx["client"], await _item(tags={"fit": "regular"}))
+    assert list(out["bySize"]) == ["S", "M", "L"]
+    assert out["bySize"]["L"]["heading"] == "Your recommended size"
+    assert out["bySize"]["L"]["bars"][0]["text"] == "Perfect"
+    assert out["bySize"]["S"]["verdict"] is None  # the API judged only L here
+    assert out["fitLabel"] == "Regular fit"
 
 
 @pytest.mark.parametrize("reason", ["no_body", "photo_expired", "no_chart", "unavailable", "not_clothing"])
