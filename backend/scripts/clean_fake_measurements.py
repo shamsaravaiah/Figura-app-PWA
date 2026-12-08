@@ -12,9 +12,10 @@ What it deletes, and why that is safe:
    sizing.size_recommendations, profile.profiles.height_cm) and its Redis
    (figura:bff:me:* keys). The worker does not read any of these.
 2. The guard is on what it touches, not on who runs it: only rows whose
-   session id is exactly "bff-photo-validate", only measurement fields whose
-   value equals the fixed value and that the shopper never edited, and the
-   stored height only when it is 182 and the height field went.
+   session id is exactly "bff-photo-validate"; in a profile, only when EVERY
+   field the shopper did not edit equals the fixed set (at least two of them),
+   and then only those fields; the stored height only when it is 182 and the
+   height field went. A real person whose height happens to be 182 keeps it.
 3. Restore: nothing to restore. Every value removed is the fixed placeholder,
    never a measurement of a person; a shopper gets real ones by uploading a
    photo again. Run the dry run first and read its counts.
@@ -38,17 +39,29 @@ FIXED = {"height": 182, "chest": 102, "waist": 84, "hips": 98, "shoulders": 46, 
 ME_PREFIX = "figura:bff:me:"
 
 
-def kept_fields(measurements: dict[str, Any], edited: Any) -> dict[str, Any]:
-    """The fields that stay: a value other than the fixed one, or one the shopper edited.
+# A profile is fake only when at least this many unedited fields all equal the fixed set:
+# one value that happens to match (a person 182 cm tall) proves nothing.
+MIN_FIXED_FIELDS = 2
 
-    A legacy ``measurementsEdited: true`` counts as no field.
+
+def plan(measurements: dict[str, Any], edited: Any) -> tuple[dict[str, Any], dict[str, bool]] | None:
+    """What a profile becomes: (measurements kept, edited map), or None to leave it as it is.
+
+    Fake when every field the shopper did not edit equals the fixed set. Then only the
+    edited fields stay. A legacy ``measurementsEdited: true`` means the shopper saved
+    My profile: on a fake profile the fields that differ from the fixed set were typed;
+    on a real one every field was.
     """
-    edited = edited if isinstance(edited, dict) else {}
-    return {
-        field: value
-        for field, value in measurements.items()
-        if FIXED.get(field) != value or edited.get(field) is True
-    }
+    legacy = edited is True
+    if legacy:
+        edited = {f: True for f, v in measurements.items() if FIXED.get(f) != v}
+    edited = {f: True for f, v in (edited or {}).items() if v is True and f in measurements} if isinstance(edited, dict) else {}
+    unedited = {f: v for f, v in measurements.items() if f not in edited}
+    if len(unedited) >= MIN_FIXED_FIELDS and all(FIXED.get(f) == v for f, v in unedited.items()):
+        return {f: v for f, v in measurements.items() if f in edited}, edited
+    if legacy:
+        return dict(measurements), {f: True for f in measurements}
+    return None
 
 
 async def clean(session, redis, *, dry_run: bool, key_prefix: str = ME_PREFIX) -> dict[str, int]:
@@ -56,7 +69,7 @@ async def clean(session, redis, *, dry_run: bool, key_prefix: str = ME_PREFIX) -
     from app.modules.profile import service as profile_service
     from app.modules.sizing.models import BodyMeasurement, SizeRecommendation
 
-    counts = {"rows_deleted": 0, "profiles_cleared": 0, "profiles_kept_edited": 0}
+    counts = {"rows_deleted": 0, "profiles_cleared": 0, "profiles_kept_edited": 0, "profiles_converted": 0}
 
     fake_ids = (
         await session.execute(select(BodyMeasurement.id).where(BodyMeasurement.sizeapi_session_id == FAKE_SESSION_ID))
@@ -77,18 +90,22 @@ async def clean(session, redis, *, dry_run: bool, key_prefix: str = ME_PREFIX) -
         measurements = extra.get("measurements") if isinstance(extra, dict) else None
         if not isinstance(measurements, dict):
             continue
-        kept = kept_fields(measurements, extra.get("measurementsEdited"))
+        outcome = plan(measurements, extra.get("measurementsEdited"))
+        if outcome is None:
+            continue  # real values, already tracked per field: left as they are
+        kept, edited = outcome
         if kept == measurements:
-            continue  # nothing fixed in it: real values, left as they are
-        counts["profiles_kept_edited" if kept else "profiles_cleared"] += 1
+            counts["profiles_converted"] += 1  # real values; legacy flag becomes a per-field map
+        else:
+            counts["profiles_kept_edited" if kept else "profiles_cleared"] += 1
         if dry_run:
             continue
         if kept:
             extra["measurements"] = kept
         else:
             extra.pop("measurements", None)
-        extra["measurementsEdited"] = {field: True for field in kept}
-        if "height" not in kept:
+        extra["measurementsEdited"] = edited
+        if "height" not in kept and "height" in measurements:
             profile = await profile_repo.get_profile(session, user_id)
             if profile is not None and profile.height_cm == FIXED["height"]:
                 await profile_service.clear_height(session, user_id)

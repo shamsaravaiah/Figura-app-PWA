@@ -151,3 +151,28 @@ async def test_dry_run_changes_nothing(env):
 
     env["session"].expire_all()
     assert (await profile_repo.get_profile(env["session"], uid)).height_cm == 182
+
+
+async def test_real_profile_with_one_coincident_value_untouched(env):
+    """A real person 182 cm tall keeps their height: one value equal to the fixed set proves nothing."""
+    uid = await _user(env, height_cm=182)
+    real = {"height": 182, "chest": 95, "waist": 80}
+    await _put(env, uid, {"measurements": dict(real), "measurementsEdited": {}})
+    await _run(env)
+    assert (await _get(env, uid))["measurements"] == real
+    from app.modules.profile import repo as profile_repo
+
+    env["session"].expire_all()
+    assert (await profile_repo.get_profile(env["session"], uid)).height_cm == 182
+
+
+async def test_legacy_true_on_real_values_marks_every_field_edited(env):
+    """Measurements typed before #5 (edited: true, no fixed values) keep working as typed values."""
+    uid = await _user(env)
+    real = {"height": 182, "chest": 95, "waist": 80}
+    await _put(env, uid, {"measurements": dict(real), "measurementsEdited": True})
+    counts = await _run(env)
+    extra = await _get(env, uid)
+    assert extra["measurements"] == real
+    assert extra["measurementsEdited"] == {"height": True, "chest": True, "waist": True}
+    assert counts["profiles_converted"] == 1
