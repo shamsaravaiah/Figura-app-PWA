@@ -5,6 +5,7 @@ import { useUI } from './ui.jsx';
 import { session } from '../lib/storage.js';
 import { config } from '../config.js';
 import { authApi, fitApi, meApi, tryOnApi } from '../api/index.js';
+import { tryOnErrorMessage } from '../lib/tryOnErrors.js';
 
 const FlowCtx = createContext(null);
 const PENDING_KEY = 'figura:pending-action';
@@ -168,12 +169,12 @@ export function FlowProvider({ children }) {
           return;
         }
         store.setResult({ stage: r.stage, sizes: r.sizes ? Object.fromEntries(Object.entries(r.sizes).map(([k, v]) => [k, { ...v, chosen: garments.find(g => g.productId === k)?.size || v.recommended }])) : store.get().result?.sizes });
-        if (Date.now() > deadline) throw new Error('timeout');
+        if (Date.now() > deadline) throw Object.assign(new Error('timeout'), { code: 'timeout' });
         await new Promise(res => setTimeout(res, config.useMocks ? 400 : config.tryOnPollMs));
       }
     } catch (e) {
       if (my !== jobRef.current) return;
-      store.setResult({ status: 'failed', error: e?.code === 'offline' ? 'You’re offline. Your outfit is kept — try again when you’re back online.' : 'Something went wrong while creating your outfit.', staleImages: null });
+      store.setResult({ status: 'failed', error: tryOnErrorMessage(e), staleImages: null });
     }
   }, [store, ui]);
 
