@@ -261,7 +261,7 @@ def _steps(labels: list[str], label: str, recommended: str) -> int | None:
 def _reason(verdict: str, direction: str | None, areas: list[tuple[str, dict[str, Any]]], steps: int | None) -> str:
     lines: list[str] = []
     if steps == 0 and verdict != "good":
-        lines.append("Your closest size here.")
+        lines.append("Our best match for you.")
     elif steps:
         count = _STEPS.get(abs(steps), str(abs(steps)))
         unit = "size" if abs(steps) == 1 else "sizes"

@@ -174,12 +174,12 @@ def test_every_label_in_chip_order():
     assert list(fits) == LABELS
 
 
-def test_recommended_but_poor_says_closest():
+def test_recommended_but_poor_says_best_match():
     sizes = {"XL": {"verdict": "poor", "direction": "tight",
                     "fit": {"chest_girth_cm": {"status": "too_tight", "z": 2.5}}}}
     xl = fl.size_fits(sizes, "XL", ["L", "XL"])["XL"]
     assert xl["heading"] == "Way too tight"
-    assert xl["reason"] == "Your closest size here. Very restrictive across the chest."
+    assert xl["reason"] == "Our best match for you. Very restrictive across the chest."
 
 
 def test_lengths_and_shoulders():
@@ -190,7 +190,7 @@ def test_lengths_and_shoulders():
     assert m["heading"] == "Way too short"
     assert [(b["label"], b["text"]) for b in m["bars"]] == [("Sleeve", "Too short")]  # shoulders: length, not width
     assert m["bars"][0]["position"] < 0.5
-    assert m["reason"] == "Your closest size here. Much too short in the sleeves."
+    assert m["reason"] == "Our best match for you. Much too short in the sleeves."
 
 
 def test_old_cache_without_sizes_gives_no_detail():
