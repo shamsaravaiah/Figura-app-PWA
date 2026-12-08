@@ -1,8 +1,10 @@
-"""Sizing public service — measure jobs + recommendations."""
+"""Sizing public service — measure a photo, recommend sizes."""
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import io
 import json
 import logging
 from typing import Any
@@ -10,23 +12,19 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import AppError, NotFound
-from app.core.jobs import enqueue_job
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from app.core import blob
+from app.core.errors import AppError
 from app.core.providers import size_api
+from app.core.providers.size_api import SizeApiError
 from app.core.redis_client import get_redis
-from app.core.types import GarmentRef, GarmentSource, JobKind
+from app.core.types import GarmentRef, GarmentSource
 from app.modules.consent import service as consent_service
 from app.modules.media import service as media_service
-from app.modules.profile import service as profile_service
-from app.modules.profile.schemas import ProfilePatch
 from app.modules.sizing import repo
-from app.modules.sizing.schemas import (
-    MeasureAccepted,
-    MeasureRequest,
-    MeasurementOut,
-    MeasurementsListResponse,
-    SizeRecommendOut,
-)
+from app.modules.sizing.fit_logic import profile_from_api
+from app.modules.sizing.schemas import SizeRecommendOut
 
 logger = logging.getLogger(__name__)
 
@@ -53,68 +51,54 @@ def category_id_for_chart(prefix: str, chart: dict[str, Any]) -> str:
     return f"{prefix}-{_chart_sha1(chart)}"
 
 
-async def enqueue_measure(
-    session: AsyncSession,
-    user_id: UUID,
-    body: MeasureRequest,
-) -> MeasureAccepted:
-    await consent_service.require(session, user_id, "body_photo")
+# Longest edge sent to /measure; larger photos only cost upload time.
+MAX_EDGE = 1600
 
-    sex_model = body.sex_model
-    if sex_model is None:
-        profile = await profile_service.get_profile(session, user_id)
-        sex_model = profile.sizing_body_model
-    if sex_model is None:
-        raise AppError(
-            code="sizing_body_model_required",
-            message="Provide sex_model (male|female) or set sizing_body_model on profile",
-            status_code=400,
-        )
 
-    asset = await media_service.get_asset(
-        session, body.media_asset_id, owner_id=user_id, require_owner=True
+def _downsize_jpeg(raw: bytes, max_edge: int = MAX_EDGE) -> bytes:
+    img = Image.open(io.BytesIO(raw))
+    img = ImageOps.exif_transpose(img)
+    if img.mode != "RGB":
+        img = img.convert("RGB")
+    w, h = img.size
+    scale = min(1.0, max_edge / float(max(w, h)))
+    if scale < 1.0:
+        img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=85, optimize=True)
+    return buf.getvalue()
+
+
+async def measure_photo(session: AsyncSession, user_id: UUID, asset_id: UUID) -> dict[str, int]:
+    """Measure an uploaded body photo and keep a ready BodyMeasurement.
+
+    Returns the profile fields (whole cm). Raises SizeApiError: "unavailable" when
+    the blob cannot be read or the API cannot answer, "invalid_image" when the
+    bytes are not an image, and the API's own photo errors as they come.
+    """
+    asset = await media_service.get_asset(session, asset_id, owner_id=user_id, require_owner=True)
+    try:
+        raw = await blob.download_bytes(asset.container, asset.blob_path)
+    except Exception as exc:
+        logger.warning("photo %s: blob download failed: %s", asset_id, type(exc).__name__)
+        raise SizeApiError("unavailable", "blob download failed") from exc
+    try:
+        jpeg = _downsize_jpeg(raw)
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        raise SizeApiError("invalid_image", "not a readable image") from exc
+    result = await size_api.measure(base64.b64encode(jpeg).decode())
+    row = await repo.create_pending_measurement(
+        session, user_id=user_id, sex_model="unknown", source_asset_id=asset_id
     )
-    if asset.kind != "body":
-        raise AppError(
-            code="invalid_media_kind",
-            message="media_asset_id must be a body photo asset",
-            status_code=400,
-        )
-
-    if body.sex_model:
-        await profile_service.patch_profile(
-            session,
-            user_id,
-            ProfilePatch(sizing_body_model=sex_model),
-        )
-
-    measurement = await repo.create_pending_measurement(
+    await repo.finalize_measurement(
         session,
-        user_id=user_id,
-        sex_model=sex_model,
-        source_asset_id=asset.id,
+        row,
+        sizeapi_session_id=str(result["session_id"]),
+        measurements=result.get("measurements") or {},
+        low_confidence=bool(result.get("low_confidence")),
+        status="ready",
     )
-    job = await enqueue_job(
-        session,
-        kind=JobKind.SIZING,
-        user_id=user_id,
-        payload={
-            "measurement_id": str(measurement.id),
-            "media_asset_id": str(asset.id),
-            "sex_model": sex_model,
-        },
-    )
-    return MeasureAccepted(job_id=job.id)
-
-
-async def list_measurements(
-    session: AsyncSession,
-    user_id: UUID,
-) -> MeasurementsListResponse:
-    rows = await repo.list_measurements(session, user_id)
-    return MeasurementsListResponse(
-        items=[MeasurementOut.model_validate(r) for r in rows if r.status != "deleted"]
-    )
+    return profile_from_api(result.get("measurements") or {})
 
 
 async def delete_measurements(session: AsyncSession, user_id: UUID) -> dict[str, int]:
@@ -293,39 +277,3 @@ async def recommend(
     )
     await redis.set(cache_key, out.model_dump_json(), ex=REC_CACHE_TTL)
     return out
-
-
-# ---- worker helpers (called from app.workers.sizing) ----
-
-
-async def apply_measure_result(
-    session: AsyncSession,
-    measurement_id: UUID,
-    *,
-    sizeapi_session_id: str,
-    measurements: dict[str, Any],
-    low_confidence: bool,
-    error_code: str | None = None,
-    notes: str | None = None,
-) -> Any:
-    row = await repo.get_measurement(session, measurement_id)
-    if row is None:
-        raise NotFound(message="Measurement not found")
-    status = "failed" if error_code else "ready"
-    return await repo.finalize_measurement(
-        session,
-        row,
-        sizeapi_session_id=sizeapi_session_id,
-        measurements=measurements,
-        low_confidence=low_confidence,
-        status=status,
-        error_code=error_code,
-        notes=notes,
-    )
-
-
-async def get_measurement_for_worker(
-    session: AsyncSession,
-    measurement_id: UUID,
-) -> Any:
-    return await repo.get_measurement(session, measurement_id)

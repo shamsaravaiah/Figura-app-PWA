@@ -1,5 +1,1 @@
-"""Sizing module — body measurement + size recommendations."""
-
-from app.modules.sizing.router import router
-
-__all__ = ["router"]
+"""Sizing module — measure a body photo, recommend sizes (no HTTP routes of its own)."""

@@ -93,7 +93,6 @@ def _register_routes(app: FastAPI) -> None:
     from app.modules.outfits.router import router as outfits_router
     from app.modules.privacy.router import router as privacy_router
     from app.modules.profile.router import router as profile_router
-    from app.modules.sizing.router import router as sizing_router
     from app.modules.stylist.router import router as stylist_router
     from app.modules.tryon.router import router as tryon_router
     from app.modules.wardrobe.router import router as wardrobe_router
@@ -111,7 +110,6 @@ def _register_routes(app: FastAPI) -> None:
         ingest_router,
         catalog_router,
         feed_router,
-        sizing_router,
         tryon_router,
         outfits_router,
         stylist_router,

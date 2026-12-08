@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import CurrentUser
 from app.core.db import get_db
 from app.core.errors import AppError, NotFound
+from app.core.providers.size_api import SizeApiError
 from app.core.ids import new_id
 from app.modules.bff import state as bff_state
 from app.core.config import get_settings
@@ -46,7 +47,6 @@ from app.modules.outfits import service as outfits_service
 from app.modules.outfits.schemas import OutfitCreate, OutfitItemIn, OutfitPatch
 from app.modules.profile import service as profile_service
 from app.modules.profile.schemas import ProfilePatch
-from app.modules.sizing import repo as sizing_repo
 from app.modules.sizing import service as sizing_service
 from app.modules.stylist import service as stylist_service
 from app.modules.stylist.schemas import ConversationCreate
@@ -533,6 +533,14 @@ async def photos_upload_url(
     return payload
 
 
+_UNREADABLE_PHOTO = "We couldn't read this photo. Try another one."
+_PHOTO_REJECTED = {
+    "no_person_detected": "We couldn't see your whole body. Make sure your head and feet are in the photo.",
+    "invalid_image": _UNREADABLE_PHOTO,
+    "image_too_large": _UNREADABLE_PHOTO,
+}
+
+
 @router.post("/photos/{photo_id}/validate")
 async def photos_validate(
     photo_id: str,
@@ -551,6 +559,16 @@ async def photos_validate(
     except Exception:
         return _err(400, "Upload not found. Try again.", code="upload_missing", retryable=True)
 
+    # Measure first: a photo the size API rejects is not kept (issue #5).
+    try:
+        measured: dict[str, int] | None = await sizing_service.measure_photo(session, user.id, asset_id)
+    except SizeApiError as exc:
+        if exc.code in _PHOTO_REJECTED:
+            await media_service.delete_asset_and_blob(session, asset_id, owner_id=user.id)
+            await session.commit()
+            return {"status": "rejected", "reason": _PHOTO_REJECTED[exc.code]}
+        measured = None  # API down: keep the photo and the measurements we had
+
     person = await tryon_service.create_person_photo(
         session,
         user.id,
@@ -559,45 +577,10 @@ async def photos_validate(
     await session.commit()
 
     read_url = person.read_url or media_service.signed_url_for_asset(asset)
-    measurements = {
-        "height": 182,
-        "chest": 102,
-        "waist": 84,
-        "hips": 98,
-        "shoulders": 46,
-        "sleeve": 64,
-        "inseam": 81,
-        "neck": 39,
-    }
-    # Persist BodyMeasurement so /fit and try-on sizing can recommend.
-    try:
-        pending = await sizing_repo.create_pending_measurement(
-            session,
-            user_id=user.id,
-            sex_model="male",
-            source_asset_id=asset_id,
-        )
-        await sizing_repo.finalize_measurement(
-            session,
-            pending,
-            sizeapi_session_id="bff-photo-validate",
-            measurements=measurements,
-            low_confidence=True,
-            status="ready",
-            notes="Estimated from photo validate (stub size API)",
-        )
-        await session.commit()
-    except Exception:
-        logger.exception("failed to persist body measurements from photo validate")
-
-    extra = await bff_state.patch_me_extra(
-        user.id,
-        {
-            "photo": {"id": photo_id, "photoId": photo_id, "url": read_url},
-            "measurements": measurements,
-            "measurementsEdited": {},
-        },
-    )
+    extra_patch: dict[str, Any] = {"photo": {"id": photo_id, "photoId": photo_id, "url": read_url}}
+    if measured is not None:
+        extra_patch.update({"measurements": measured, "measurementsEdited": {}})
+    extra = await bff_state.patch_me_extra(user.id, extra_patch)
     await bff_state.save_photo_binding(
         photo_id,
         {
@@ -611,7 +594,8 @@ async def photos_validate(
         "status": "accepted",
         "photoId": photo_id,
         "url": read_url,
-        "measurements": extra.get("measurements") or measurements,
+        "measurements": extra.get("measurements"),
+        "measured": measured is not None,
     }
 
 

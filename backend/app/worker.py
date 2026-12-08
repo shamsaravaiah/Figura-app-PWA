@@ -46,9 +46,8 @@ async def process_message(message: dict[str, Any]) -> None:
         return
 
     if kind in (JobKind.SIZING.value, "sizing"):
-        from app.workers.sizing import process_sizing_job
-
-        await process_sizing_job(job_id)
+        # Photos are measured when validated (issue #5); a queued job from before is dropped.
+        logger.warning("sizing jobs are retired; dropping %s", job_id)
         return
 
     if kind in (JobKind.TRYON.value, "tryon"):
