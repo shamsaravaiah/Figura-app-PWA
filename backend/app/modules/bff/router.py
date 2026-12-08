@@ -1951,10 +1951,11 @@ async def me_delete_photo(
 ) -> dict[str, Any]:
     """Delete the photo and every measurement, as the delete dialog promises (issue #5)."""
     user = await require_user(request)
-    await bff_state.unset_me_extra(user.id, ["photo", "measurements", "measurementsEdited"])
+    # Database first: if it fails, the photo stays and a retry deletes everything.
     await profile_service.clear_height(session, user.id)  # GET /me falls back to it
     await sizing_service.delete_measurements(session, user.id)
     await session.commit()
+    await bff_state.unset_me_extra(user.id, ["photo", "measurements", "measurementsEdited"])
     return {"ok": True}
 
 

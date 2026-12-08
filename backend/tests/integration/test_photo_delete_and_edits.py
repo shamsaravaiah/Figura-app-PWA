@@ -132,3 +132,21 @@ async def test_patch_me_from_legacy_bool(ctx):
     r = await c.patch("/api/me/profile", json={"measurements": {"chest": 96, "waist": 84}})
     assert r.status_code == 200, r.text
     assert (await bff_state.get_me_extra(uid))["measurementsEdited"] == {"chest": True}
+
+
+async def test_failed_delete_keeps_photo_and_rows_together(ctx, monkeypatch):
+    """A delete that fails in the database must not leave a photo-less profile sized from old rows."""
+    from app.modules.sizing import service as sizing_service
+
+    c, uid = ctx["client"], ctx["user_id"]
+    await _measured_photo(uid, height=175)
+
+    async def broken(session, user_id):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(sizing_service, "delete_measurements", broken)
+    with pytest.raises(RuntimeError):
+        await c.delete("/api/me/photo")
+    extra = await bff_state.get_me_extra(uid)
+    assert extra.get("photo") and extra.get("measurements")
+    assert len(await _rows(uid)) == 1
